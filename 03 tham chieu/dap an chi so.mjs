@@ -1,0 +1,75 @@
+import fs from 'fs';
+const F = JSON.parse(fs.readFileSync(new URL('./fixture chi so.json', import.meta.url),'utf8'));
+const C=F.c,P=F.p;
+const c=k=>C[k], p=k=>P[k], a=k=>(C[k]+P[k])/2, DAYS=365;
+const EBIT=c('B02.50')+c('B02.23');
+const EBITDA=EBIT+c('B03.02');
+const TAXRATE=(()=>{const ebt=c('B02.50'),tax=c('B02.51')+c('B02.52');const r=tax/ebt;return(r>=0&&r<0.6)?r:0.2;})();
+const NOPAT=EBIT*(1-TAXRATE);
+const DEBT=c('B01.320')+c('B01.338');
+const NETDEBT=DEBT-c('B01.110')-c('B01.120');
+const NWC=c('B01.100')-c('B01.310');
+const WCR=c('B01.131')+c('B01.140')-c('B01.311')-c('B01.312');
+const CAPEX=Math.abs(c('B03.21'));
+const INVCAP=a('B01.400')+a('B01.320')+a('B01.338');
+const R={};
+R['He so thanh toan hien hanh']=c('B01.100')/c('B01.310');
+R['He so thanh toan nhanh']=(c('B01.100')-c('B01.140'))/c('B01.310');
+R['He so thanh toan tuc thoi']=(c('B01.110')+c('B01.120'))/c('B01.310');
+R['Von luu dong rong (NWC)']=NWC;
+R['NWC / DTT']=NWC/c('B02.10');
+R['WCR']=WCR;
+R['Vong quay phai thu']=c('B02.10')/a('B01.131');
+R['DSO']=DAYS*a('B01.131')/c('B02.10');
+R['Vong quay HTK']=c('B02.11')/a('B01.140');
+R['DIO']=DAYS*a('B01.140')/c('B02.11');
+R['Vong quay phai tra']=c('B02.11')/a('B01.311');
+R['DPO']=DAYS*a('B01.311')/c('B02.11');
+R['CCC']=DAYS*(a('B01.140')/c('B02.11')+a('B01.131')/c('B02.10')-a('B01.311')/c('B02.11'));
+R['Vong quay TSCD']=c('B02.10')/a('B01.220');
+R['Vong quay tong TS']=c('B02.10')/a('B01.270');
+R['Vong quay VLD']=c('B02.10')/a('B01.100');
+R['No/Tong TS']=c('B01.300')/c('B01.270');
+R['D/E']=c('B01.300')/c('B01.400');
+R['No vay/VCSH']=DEBT/c('B01.400');
+R['No vay rong/EBITDA']=NETDEBT/EBITDA;
+R['He so nhan VCSH']=c('B01.270')/c('B01.400');
+R['ICR']=EBIT/c('B02.23');
+R['Tra lai bang tien']=(c('B03.20')+c('B02.23'))/c('B02.23');
+R['Tu tai tro TSDH']=c('B01.400')/c('B01.200');
+R['Nguon DH/TSDH']=(c('B01.400')+c('B01.330'))/c('B01.200');
+R['Bien LN gop']=c('B02.20')/c('B02.10');
+R['Bien LN hoat dong']=EBIT/c('B02.10');
+R['Bien EBITDA']=EBITDA/c('B02.10');
+R['Bien LN thuan']=c('B02.60')/c('B02.10');
+R['Ty trong CPBH']=c('B02.25')/c('B02.10');
+R['Ty trong CPQL']=c('B02.26')/c('B02.10');
+R['ROA']=c('B02.60')/a('B01.270');
+R['ROA dieu chinh']=NOPAT/a('B01.270');
+R['ROE']=c('B02.60')/a('B01.400');
+R['ROIC']=NOPAT/INVCAP;
+R['ROCE']=EBIT/(a('B01.270')-a('B01.310'));
+R['CFO/LNST']=c('B03.20')/c('B02.60');
+R['CFO/DTT']=c('B03.20')/c('B02.10');
+R['CFO/No vay']=c('B03.20')/DEBT;
+R['CFO/No NH']=c('B03.20')/c('B01.310');
+const dNWC=(c('B01.100')-c('B01.310'))-(p('B01.100')-p('B01.310'));
+R['FCFF']=NOPAT+c('B03.02')-dNWC-CAPEX;
+R['FCFE']=c('B03.20')-CAPEX;
+R['CapEx/KH']=CAPEX/c('B03.02');
+const DP={
+'Ganh nang thue':c('B02.60')/c('B02.50'),
+'Ganh nang lai':c('B02.50')/EBIT,
+'Bien HD':EBIT/c('B02.10'),
+'Vong quay TS':c('B02.10')/a('B01.270'),
+'Don bay':a('B01.270')/a('B01.400'),
+};
+DP['ROE(tich)']=Object.values(DP).reduce((x,y)=>x*y,1);
+const X1=NWC/c('B01.270'),X2=c('B01.421')/c('B01.270'),X3=EBIT/c('B01.270'),X4=c('B01.400')/c('B01.300');
+const Zpp=6.56*X1+3.26*X2+6.72*X3+1.05*X4;
+const sgn=k=>c(k)>=0?'+':'-';
+const CFM=[sgn('B03.20'),sgn('B03.30'),sgn('B03.40')].join('/');
+const out={ratios:R,dupont:DP,altman:{X1,X2,X3,X4,Zpp},cashmatrix:CFM,derived:{EBIT,EBITDA,TAXRATE,NOPAT,DEBT,NETDEBT,NWC,WCR,CAPEX,INVCAP}};
+const rnd=(k,v)=>typeof v==='number'?Number(v.toFixed(6)):v;
+console.log(JSON.stringify(out,rnd,2));
+fs.writeFileSync(new URL('./dap an.json',import.meta.url),JSON.stringify(out,rnd,2));

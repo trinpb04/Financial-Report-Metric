@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bộ phân tích Báo cáo tài chính</title>
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --paper: #f8fafc;
+      --panel: #ffffff;
+      --rule: #e2e8f0;
+      --rule-strong: #cbd5e1;
+      --ledger: #059669;
+      --ledger-soft: #d1fae5;
+      --stamp: #dc2626;
+      --stamp-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --serif: 'Inter', sans-serif;
+      --sans: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px 96px
+    }
+
+
+
+    .masthead {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding: 48px 0 24px
+    }
+
+    .masthead .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--ledger);
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+
+    .masthead h1 {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 42px;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      margin: 0 0 12px;
+      color: #0f172a;
+    }
+
+    .masthead p {
+      margin: 0;
+      color: var(--ink-soft);
+      max-width: 80ch;
+      font-size: 15px;
+    }
+
+    .masthead .rule-note {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 16px;
+      border-top: 1px dashed var(--rule-strong);
+      padding-top: 12px
+    }
+
+    /* ---------- tabs ---------- */
+    .tabbar {
+      display: flex;
+      gap: 16px;
+      border-bottom: 1px solid var(--rule);
+      position: sticky;
+      top: 0;
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 20;
+      padding-top: 10px;
+    }
+
+    .tabbar button {
+      appearance: none;
+      background: none;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      padding: 14px 4px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tabbar button:hover {
+      color: var(--ink)
+    }
+
+    .tabbar button.on {
+      color: var(--ledger);
+      border-bottom-color: var(--ledger);
+      font-weight: 600
+    }
+
+    .tabbar button:focus-visible {
+      outline: 2px solid var(--ledger);
+      outline-offset: -4px;
+      border-radius: 4px;
+    }
+
+    .panel {
+      display: none;
+      padding-top: 32px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .panel.on {
+      display: block
+    }
+
+    /* ---------- generic blocks ---------- */
+    .block {
+      background: var(--panel);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .block:hover {
+      box-shadow: var(--shadow-lg);
+    }
+
+    .block>h2 {
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+    }
+
+    .block>h2 .tag {
+      color: var(--ink-soft);
+      font-weight: 500;
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+
+    .block .body {
+      padding: 20px
+    }
+
+    .hint {
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      margin: 0 0 16px
+    }
+
+    /* ---------- upload ---------- */
+    .drop {
+      border: 2px dashed var(--rule-strong);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      background: #f8fafc;
+      transition: all .2s ease;
+      cursor: pointer;
+      display: block;
+    }
+
+    .drop:hover {
+      border-color: var(--ledger);
+      background: var(--ledger-soft)
+    }
+
+    .drop.hot {
+      border-color: var(--ledger);
+      background: var(--ledger-soft);
+      transform: scale(1.01);
+    }
+
+    .drop strong {
+      display: block;
+      font-family: var(--sans);
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .drop span {
+      color: var(--ink-soft);
+      font-size: 14px
+    }
+
+    .drop input {
+      display: none
+    }
+
+    .uplog {
+      font-family: var(--mono);
+      font-size: 13px;
+      margin-top: 16px;
+      white-space: pre-wrap;
+      color: var(--ledger);
+      font-weight: 500;
+    }
+
+    /* ---------- controls ---------- */
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end
+    }
+
+    button.act {
+      appearance: none;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    button.act:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    button.act.ghost {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--rule-strong);
+      box-shadow: none;
+    }
+
+    button.act.ghost:hover {
+      background: #f1f5f9;
+      border-color: var(--ink-soft);
+    }
+
+    button.act.primary {
+      background: var(--ledger);
+      border-color: var(--ledger);
+    }
+
+    button.act.primary:hover {
+      background: #047857;
+    }
+
+    button.act:focus-visible {
+      outline: 2px solid var(--ledger);
+      outline-offset: 2px
+    }
+
+    label.fld {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    label.fld select,
+    label.fld input[type=text] {
+      border: 1px solid var(--rule-strong);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: var(--sans);
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color 0.2s;
+    }
+
+    label.fld select:focus,
+    label.fld input[type=text]:focus {
+      outline: none;
+      border-color: var(--ledger);
+      box-shadow: 0 0 0 3px var(--ledger-soft);
+    }
+
+    /* ---------- input grid ---------- */
+    table.grid {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    table.grid th {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: #f8fafc;
+    }
+
+    table.grid th.num,
+    table.grid td.num {
+      text-align: right
+    }
+
+    table.grid td {
+      padding: 6px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle
+    }
+
+    table.grid tr.sect td {
+      background: #f1f5f9;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding: 10px 16px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    table.grid td.code {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-soft);
+      width: 70px
+    }
+
+    table.grid td.lbl {
+      font-size: 14px
+    }
+
+    table.grid td.lbl em {
+      font-style: normal;
+      color: var(--ink-soft);
+      font-size: 12px;
+      display: block;
+      margin-top: 2px;
+    }
+
+    table.grid input.v {
+      width: 100%;
+      max-width: 220px;
+      border: 1px solid transparent;
+      border-bottom: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 14px;
+      text-align: right;
+      background: transparent;
+      color: var(--ink);
+      transition: all 0.2s;
+    }
+
+    table.grid input.v:hover {
+      border-color: var(--rule-strong);
+      background: #f8fafc;
+    }
+
+    table.grid input.v:focus {
+      outline: none;
+      border-color: var(--ledger);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--ledger-soft)
+    }
+
+    table.grid input.v.filled {
+      background: #fff;
+      border-color: var(--rule-strong);
+      font-weight: 500;
+    }
+
+    table.grid input.v.auto {
+      background: var(--ledger-soft);
+      border-color: #10b981;
+      color: #047857;
+    }
+
+    .derived {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ledger)
+    }
+
+    /* ---------- results ---------- */
+    table.res {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    table.res th {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: #f8fafc;
+    }
+
+    table.res th.num {
+      text-align: right
+    }
+
+    table.res td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px
+    }
+
+    table.res td.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 14.5px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    table.res td.formula {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft)
+    }
+
+    table.res tr:hover td {
+      background: #f8fafc
+    }
+
+    .pill {
+      display: inline-block;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .pill.good {
+      background: var(--ledger-soft);
+      color: var(--ledger)
+    }
+
+    .pill.warn {
+      background: var(--amber-soft);
+      color: var(--amber)
+    }
+
+    .pill.bad {
+      background: var(--stamp-soft);
+      color: var(--stamp)
+    }
+
+    .pill.flat {
+      background: #f1f5f9;
+      color: var(--ink-soft)
+    }
+
+    .delta {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .delta.up {
+      color: var(--ledger)
+    }
+
+    .delta.down {
+      color: var(--stamp)
+    }
+
+    /* ---------- validation strip ---------- */
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px
+    }
+
+    .chk {
+      border: 1px solid var(--rule);
+      border-left-width: 4px;
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .chk.ok {
+      border-left-color: var(--ledger);
+      background: #f0fdf4;
+    }
+
+    .chk.no {
+      border-left-color: var(--stamp);
+      background: var(--stamp-soft)
+    }
+
+    .chk.na {
+      border-left-color: var(--rule-strong);
+      opacity: .7
+    }
+
+    .chk b {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .chk span {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft)
+    }
+
+    /* ---------- dupont ---------- */
+    .dupont {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    .dupont .node {
+      flex: 1 1 140px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .dupont .node small {
+      display: block;
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      margin-bottom: 8px
+    }
+
+    .dupont .node b {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .dupont .node em {
+      display: block;
+      font-style: normal;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 4px
+    }
+
+    .dupont .op {
+      display: flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 20px;
+      color: var(--rule-strong);
+      font-weight: bold;
+    }
+
+    .dupont .node.out {
+      background: var(--ledger-soft);
+      border-color: #10b981;
+    }
+
+    .dupont .node.out b {
+      color: var(--ledger)
+    }
+
+    /* ---------- cashflow matrix ---------- */
+    table.cfm {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px
+    }
+
+    table.cfm th {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      text-align: left;
+      background: #f8fafc;
+    }
+
+    table.cfm td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f5f9
+    }
+
+    table.cfm td.sign {
+      font-family: var(--mono);
+      font-size: 18px;
+      text-align: center;
+      width: 60px;
+      font-weight: 700
+    }
+
+    table.cfm tr.hit td {
+      background: var(--ledger-soft);
+      font-weight: 600;
+    }
+
+    table.cfm tr.hit td.sign {
+      color: var(--ledger)
+    }
+
+    /* ---------- flags ---------- */
+    ul.flags {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    ul.flags li {
+      border-left: 4px solid var(--stamp);
+      background: var(--stamp-soft);
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    ul.flags li.mild {
+      border-left-color: var(--amber);
+      background: var(--amber-soft)
+    }
+
+    ul.flags li.none {
+      border-left-color: var(--ledger);
+      background: var(--ledger-soft)
+    }
+
+    ul.flags li b {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+
+    /* ---------- guide ---------- */
+    .guide {
+      max-width: 85ch;
+      font-size: 15px;
+    }
+
+    .guide h3 {
+      font-family: var(--sans);
+      font-size: 22px;
+      margin: 32px 0 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .guide h3:first-child {
+      margin-top: 0
+    }
+
+    .guide p {
+      margin: 0 0 16px;
+      color: var(--ink-soft)
+    }
+
+    .guide ol,
+    .guide ul {
+      margin: 0 0 20px;
+      padding-left: 24px;
+      color: var(--ink-soft)
+    }
+
+    .guide li {
+      margin-bottom: 8px
+    }
+
+    .guide code {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .guide table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 24px;
+      font-size: 14px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .guide table th {
+      text-align: left;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: #f8fafc;
+    }
+
+    .guide table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+      background: #fff;
+    }
+
+    .empty {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--ink-soft)
+    }
+
+    .empty b {
+      display: block;
+      font-family: var(--sans);
+      font-size: 22px;
+      color: var(--ink);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    @media (max-width:760px) {
+      .wrap {
+        padding: 0 16px 64px
+      }
+
+      .masthead h1 {
+        font-size: 32px
+      }
+
+      table.grid td.lbl {
+        font-size: 13.5px
+      }
+
+      .tabbar button {
+        padding: 12px 8px;
+        font-size: 13px
+      }
+
+      .row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .row button {
+        width: 100%;
+      }
+    }
+  
+    /* --- NEW STYLES --- */
+    .kpi-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+    .kpi-card{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .kpi-card .kpi-title{font-size:13px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;margin-bottom:8px}
+    .kpi-card .kpi-val{font-size:28px;font-weight:700;font-family:var(--mono);color:var(--ink);margin-bottom:4px}
+    .kpi-card .kpi-sub{font-size:13px;color:var(--ink-soft)}
+
+    .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:24px;margin-bottom:24px}
+    .chart-box{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+    .chart-box h3{margin:0 0 16px;font-size:15px;font-weight:700;}
+    .chart-container{position:relative;height:300px;width:100%}
+
+    .exec-summary{background:linear-gradient(to right, #f0f9ff, #e0f2fe);border-left:4px solid var(--blue);padding:24px;border-radius:12px;margin-bottom:24px;box-shadow:var(--shadow)}
+    .exec-summary h2{margin:0 0 12px;font-size:18px;color:var(--blue);display:flex;align-items:center;gap:8px}
+    .exec-summary p{margin:0 0 12px;font-size:15px;line-height:1.7;}
+
+    .b03-tabs{display:flex;gap:10px;margin-bottom:16px;background:#f1f5f9;padding:4px;border-radius:8px;width:fit-content;}
+    .b03-tabs button{appearance:none;border:none;background:transparent;padding:8px 16px;font-size:13px;font-weight:600;color:var(--ink-soft);border-radius:6px;cursor:pointer;}
+    .b03-tabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.1);}
+    .b03-panel{display:none;}
+    .b03-panel.active{display:block;}
+
+    @media print{
+      @page { size: A4 portrait; margin: 15mm; }
+      .tabbar,.drop,.row,button,.b03-tabs{display:none!important}
+      .panel{display:block!important; padding-top: 0;}
+      body{background:#fff; font-size: 11pt;}
+      .block{break-inside:avoid;box-shadow:none; border: 1px solid #e2e8f0; margin-bottom: 16px;}
+      .chart-grid{display:block;}
+      .chart-box{break-inside:avoid; margin-bottom: 16px;}
+      .kpi-cards{display:flex; flex-wrap:wrap; gap: 10px;}
+      .kpi-card{flex: 1 1 200px; padding: 12px;}
+      .exec-summary { break-inside:avoid; border: 1px solid #bfdbfe; background: #f0f9ff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pill, .chk, tr.sect td, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header class="masthead">
+      <p class="eyebrow">Công cụ nội bộ &middot; Thông tư 200/2014/TT-BTC</p>
+      <h1>Bộ phân tích Báo cáo tài chính</h1>
+      <p>Nhập số liệu theo mã số chỉ tiêu, hoặc tải lên file BCTC dạng Excel/PDF để đọc số tự động. Toàn bộ chỉ số thanh
+        khoản, hiệu suất, đòn bẩy, sinh lời, dòng tiền và cảnh báo rủi ro được tính ngay khi có đủ dữ liệu.</p>
+      <p class="rule-note">Mọi phép tính chạy hoàn toàn trong trình duyệt. Không có dữ liệu nào được gửi đi.</p>
+    </header>
+
+    <nav class="tabbar" role="tablist">
+      <button role="tab" class="on" data-tab="input">Nhập liệu</button>
+      <button role="tab" data-tab="result">Kết quả phân tích</button>
+      <button role="tab" data-tab="guide">Hướng dẫn đọc số</button>
+    </nav>
+
+    <section class="panel on" id="tab-input">
+
+      <div class="block">
+        <h2>Tải file báo cáo tài chính <span class="tag">.xlsx &middot; .xls &middot; .csv &middot; .pdf</span></h2>
+        <div class="body">
+          <p class="hint">Công cụ dò cột &ldquo;Mã số&rdquo; trên báo cáo và lấy giá trị ở hai cột số liệu đầu tiên (số
+            cuối kỳ và số đầu kỳ). Với PDF scan ảnh thì không đọc được, phải nhập tay. <b>Luôn đối chiếu lại các ô được
+              tô xanh trước khi đọc kết quả.</b></p>
+          <label class="drop" id="drop">
+            <strong>Kéo thả các file (Excel, PDF) vào đây</strong>
+            <span>hoặc bấm để chọn file từ máy</span>
+            <input type="file" id="file" accept=".xlsx,.xls,.csv,.pdf" multiple>
+          </label>
+          <div class="uplog" id="uplog"></div>
+        </div>
+      </div>
+
+      <div class="block" id="confirm-block" style="display:none">
+        <h2>Xác nhận số liệu <span class="tag" id="confirm-tag">0 chỉ tiêu</span></h2>
+        <div class="body" style="padding:0">
+          <div id="confirm-checks" style="padding:16px; border-bottom:1px solid var(--rule); display:flex; flex-direction:column; gap:8px;"></div>
+          <table class="grid" id="confirm-grid">
+            <thead>
+              <tr>
+                <th style="width:50px">Chọn</th>
+                <th>Mã</th>
+                <th>Chỉ tiêu trên file</th>
+                <th>Chỉ tiêu hệ thống</th>
+                <th class="num">Kỳ này</th>
+                <th class="num">Kỳ trước</th>
+                <th>Trang</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div style="padding:16px; background:#f8fafc; border-top:1px solid var(--rule)">
+            <button class="act primary" id="btnConfirm">Áp dụng vào biểu mẫu</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>Thiết lập</h2>
+        <div class="body">
+          <div class="row">
+            <label class="fld">Tên doanh nghiệp
+              <input type="text" id="coName" placeholder="Ví dụ: Công ty CP ABC" style="width:240px">
+            </label>
+            <label class="fld">Kỳ báo cáo
+              <input type="text" id="period" placeholder="Ví dụ: Năm 2025" style="width:150px">
+            </label>
+            <label class="fld">Đơn vị tiền
+              <select id="unit">
+                <option value="đồng">đồng</option>
+                <option value="nghìn đồng">nghìn đồng</option>
+                <option value="triệu đồng" selected>triệu đồng</option>
+                <option value="tỷ đồng">tỷ đồng</option>
+              </select>
+            </label>
+            <label class="fld">Loại kỳ
+              <select id="periodType">
+                <option value="365" selected>Năm (365 ngày)</option>
+                <option value="90">Quý (90 ngày)</option>
+                <option value="180">Bán niên (180 ngày)</option>
+              </select>
+            </label>
+            <button class="act primary" id="btnExcelTpl">Tải file mẫu Excel</button>\n <button class="act ghost"
+              id="btnDemo">Nạp số liệu mẫu</button>
+            <button class="act ghost" id="btnClear">Xóa hết</button>
+            <button class="act ghost" id="btnSave">Lưu file dữ liệu</button>
+            <button class="act ghost" id="btnLoad">Mở file dữ liệu</button>
+            <input type="file" id="jsonFile" accept=".json" style="display:none">
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>Kiểm tra tính cân đối <span class="tag">chạy tự động khi nhập</span></h2>
+        <div class="body">
+          <div class="checks" id="checks"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>Bảng cân đối kế toán <span class="tag">Mẫu B01-DN</span></h2>
+        <div class="body" style="padding:0">
+          <table class="grid" id="gridB01"></table>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>Kết quả hoạt động kinh doanh <span class="tag">Mẫu B02-DN</span></h2>
+        <div class="body" style="padding:0">
+          <table class="grid" id="gridB02"></table>
+        </div>
+      </div>
+
+      <div class="block">
+    <h2>Lưu chuyển tiền tệ <span class="tag">Mẫu B03-DN</span></h2>
+    <div class="body">
+      <div class="b03-tabs">
+        <button class="active" data-b03="GT">Phương pháp Gián tiếp</button>
+        <button data-b03="TT">Phương pháp Trực tiếp</button>
+      </div>
+      <div class="b03-panel active" id="b03-GT"><table class="grid" id="gridB03GT"></table></div>
+      <div class="b03-panel" id="b03-TT"><table class="grid" id="gridB03TT"></table></div>
+    </div>
+  </div>
+
+      <div class="block">
+        <h2>Dữ liệu thị trường <span class="tag">tùy chọn, chỉ dùng cho DN niêm yết</span></h2>
+        <div class="body" style="padding:0">
+          <table class="grid" id="gridMKT"></table>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:20px">
+        <button class="act" id="btnGo">Tính toàn bộ chỉ số</button>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-result"></section>
+
+    <section class="panel" id="tab-guide">
+      <div class="block">
+        <div class="body guide" id="guideBody"></div>
+      </div>
+    </section>
+
+  </div>
+  <script>
+    /* ============================================================
+       BỘ PHÂN TÍCH BÁO CÁO TÀI CHÍNH
+       Kiến trúc metadata-driven: FIELDS định nghĩa form + bộ đọc file,
+       RATIOS định nghĩa toàn bộ phép tính. Thêm chỉ số mới = thêm 1 object.
+       ============================================================ */
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'lib/pdf.worker.min.js';
+    }
+
+    /* ---------- 1. ĐỊNH NGHĨA CHỈ TIÊU GỐC ---------- */
+
+    const FIELDS = [
+  // B03TT (Phương pháp Trực tiếp)
+  { st: 'B03TT', sec: 'Lưu chuyển từ hoạt động kinh doanh', code: '01', label: 'Tiền thu từ bán hàng, cung cấp dịch vụ và doanh thu khác' },
+  { st: 'B03TT', code: '02', label: 'Tiền chi trả cho người cung cấp hàng hóa và dịch vụ' },
+  { st: 'B03TT', code: '03', label: 'Tiền chi trả cho người lao động' },
+  { st: 'B03TT', code: '04', label: 'Tiền lãi vay đã trả' },
+  { st: 'B03TT', code: '05', label: 'Thuế thu nhập doanh nghiệp đã nộp' },
+  { st: 'B03TT', code: '06', label: 'Tiền thu khác từ hoạt động kinh doanh' },
+  { st: 'B03TT', code: '07', label: 'Tiền chi khác cho hoạt động kinh doanh' },
+  { st: 'B03TT', code: '20', label: 'Lưu chuyển tiền thuần từ HĐKD (CFO)', key: 1 },
+  { st: 'B03TT', sec: 'Lưu chuyển từ hoạt động đầu tư', code: '21', label: 'Tiền chi mua sắm, xây dựng TSCĐ (CapEx)', note: 'Số âm' },
+  { st: 'B03TT', code: '22', label: 'Tiền thu từ thanh lý, nhượng bán TSCĐ' },
+  { st: 'B03TT', code: '30', label: 'Lưu chuyển tiền thuần từ HĐ Đầu tư (CFI)', key: 1 },
+  { st: 'B03TT', sec: 'Lưu chuyển từ hoạt động tài chính', code: '31', label: 'Tiền thu từ phát hành cổ phiếu, nhận vốn góp' },
+  { st: 'B03TT', code: '32', label: 'Tiền chi trả vốn góp, mua lại cổ phiếu' },
+  { st: 'B03TT', code: '33', label: 'Tiền vay ngắn hạn, dài hạn nhận được' },
+  { st: 'B03TT', code: '34', label: 'Tiền chi trả nợ gốc vay' },
+  { st: 'B03TT', code: '36', label: 'Cổ tức, lợi nhuận đã trả' },
+  { st: 'B03TT', code: '40', label: 'Lưu chuyển tiền thuần từ HĐ Tài chính (CFF)', key: 1 },
+  { st: 'B03TT', sec: 'Khấu hao bổ sung (Dùng cho EBITDA)', code: 'KH', label: 'Khấu hao trong kỳ', note: 'Mẫu TT không tách KH, hãy nhập tay', key: 1 },
+
+      // ===== B01: BẢNG CÂN ĐỐI KẾ TOÁN =====
+      { st: 'B01', sec: 'A. Tài sản ngắn hạn', code: '100', label: 'TÀI SẢN NGẮN HẠN', key: 1 },
+      { st: 'B01', code: '110', label: 'Tiền và các khoản tương đương tiền', key: 1 },
+      { st: 'B01', code: '120', label: 'Đầu tư tài chính ngắn hạn' },
+      { st: 'B01', code: '130', label: 'Các khoản phải thu ngắn hạn', key: 1 },
+      { st: 'B01', code: '131', label: 'Phải thu ngắn hạn khách hàng (TK 131)', note: 'Dùng cho vòng quay phải thu / DSO', key: 1 },
+      { st: 'B01', code: '140', label: 'Hàng tồn kho (thuần)', note: 'Đã trừ dự phòng mã 149', key: 1 },
+      { st: 'B01', code: '149', label: 'Dự phòng giảm giá hàng tồn kho', note: 'Nhập số âm' },
+      { st: 'B01', code: '150', label: 'Tài sản ngắn hạn khác' },
+
+      { st: 'B01', sec: 'B. Tài sản dài hạn', code: '200', label: 'TÀI SẢN DÀI HẠN', key: 1 },
+      { st: 'B01', code: '210', label: 'Các khoản phải thu dài hạn' },
+      { st: 'B01', code: '220', label: 'Tài sản cố định (giá trị còn lại)', key: 1 },
+      { st: 'B01', code: '240', label: 'Tài sản dở dang dài hạn', note: 'Theo dõi dấu hiệu vốn hóa chi phí' },
+      { st: 'B01', code: '250', label: 'Đầu tư tài chính dài hạn' },
+      { st: 'B01', code: '270', label: 'TỔNG CỘNG TÀI SẢN', key: 1 },
+
+      { st: 'B01', sec: 'C. Nợ phải trả', code: '300', label: 'NỢ PHẢI TRẢ', key: 1 },
+      { st: 'B01', code: '310', label: 'Nợ ngắn hạn', key: 1 },
+      { st: 'B01', code: '311', label: 'Phải trả người bán ngắn hạn (TK 331)', note: 'Dùng cho vòng quay phải trả / DPO', key: 1 },
+      { st: 'B01', code: '312', label: 'Người mua trả tiền trước ngắn hạn' },
+      { st: 'B01', code: '320', label: 'Vay và nợ thuê tài chính ngắn hạn', note: 'Nợ vay có lãi', key: 1 },
+      { st: 'B01', code: '330', label: 'Nợ dài hạn', key: 1 },
+      { st: 'B01', code: '338', label: 'Vay và nợ thuê tài chính dài hạn', note: 'Nợ vay có lãi', key: 1 },
+
+      { st: 'B01', sec: 'D. Vốn chủ sở hữu', code: '400', label: 'VỐN CHỦ SỞ HỮU', key: 1 },
+      { st: 'B01', code: '411', label: 'Vốn góp của chủ sở hữu' },
+      { st: 'B01', code: '421', label: 'LNST chưa phân phối', note: 'Dùng cho Altman Z-Score' },
+
+      // ===== B02: KẾT QUẢ HOẠT ĐỘNG KINH DOANH =====
+      { st: 'B02', sec: 'Doanh thu và giá vốn', code: '10', label: 'Doanh thu thuần về BH và CCDV', key: 1 },
+      { st: 'B02', code: '11', label: 'Giá vốn hàng bán', note: 'Nhập số dương', key: 1 },
+      { st: 'B02', code: '20', label: 'Lợi nhuận gộp', key: 1 },
+
+      { st: 'B02', sec: 'Chi phí hoạt động', code: '21', label: 'Doanh thu hoạt động tài chính' },
+      { st: 'B02', code: '22', label: 'Chi phí tài chính', note: 'Nhập số dương' },
+      { st: 'B02', code: '23', label: 'Trong đó: Chi phí lãi vay', note: 'Nhập số dương. Rất quan trọng cho ICR', key: 1 },
+      { st: 'B02', code: '25', label: 'Chi phí bán hàng', note: 'Nhập số dương' },
+      { st: 'B02', code: '26', label: 'Chi phí quản lý doanh nghiệp', note: 'Nhập số dương' },
+      { st: 'B02', code: '30', label: 'Lợi nhuận thuần từ hoạt động kinh doanh' },
+
+      { st: 'B02', sec: 'Kết quả', code: '40', label: 'Lợi nhuận khác' },
+      { st: 'B02', code: '50', label: 'Tổng lợi nhuận kế toán trước thuế (EBT)', key: 1 },
+      { st: 'B02', code: '51', label: 'Chi phí thuế TNDN hiện hành', note: 'Nhập số dương' },
+      { st: 'B02', code: '52', label: 'Chi phí thuế TNDN hoãn lại' },
+      { st: 'B02', code: '60', label: 'LỢI NHUẬN SAU THUẾ TNDN', key: 1 },
+
+      // ===== B03: LƯU CHUYỂN TIỀN TỆ =====
+      { st: 'B03GT', sec: 'Hoạt động kinh doanh', code: '02', label: 'Khấu hao TSCĐ và BĐSĐT', note: 'Dùng cho EBITDA', key: 1 },
+      { st: 'B03GT', code: '08', label: 'LN từ HĐKD trước thay đổi vốn lưu động' },
+      { st: 'B03GT', code: '20', label: 'Lưu chuyển tiền thuần từ HĐKD (CFO)', key: 1 },
+
+      { st: 'B03GT', sec: 'Hoạt động đầu tư và tài chính', code: '21', label: 'Tiền chi mua sắm, xây dựng TSCĐ (CapEx)', note: 'Thường là số âm trên báo cáo' },
+      { st: 'B03GT', code: '30', label: 'Lưu chuyển tiền thuần từ hoạt động đầu tư (CFI)', key: 1 },
+      { st: 'B03GT', code: '40', label: 'Lưu chuyển tiền thuần từ hoạt động tài chính (CFF)', key: 1 },
+      { st: 'B03GT', code: '50', label: 'Lưu chuyển tiền thuần trong kỳ' },
+
+      // ===== Thị trường =====
+      { st: 'MKT', sec: 'Cổ phiếu', code: 'SLCP', label: 'Số lượng cổ phiếu đang lưu hành', note: 'Đơn vị: cổ phiếu' },
+      { st: 'MKT', code: 'GIA', label: 'Giá cổ phiếu tại ngày phân tích', note: 'Đơn vị: đồng/cổ phiếu' },
+    ];
+
+    const STMT_CODES = {};
+    FIELDS.forEach(f => { (STMT_CODES[f.st] = STMT_CODES[f.st] || new Set()).add(f.code); });
+
+    /* ---------- 2. KHO DỮ LIỆU ---------- */
+
+    const V = { c: {}, p: {} };
+    const K = f => f.st + '.' + f.code;
+    let DAYS = 365;
+
+    const num = x => (typeof x === 'number' && isFinite(x)) ? x : NaN;
+    const v = (col, k) => {
+      if (k.startsWith('B03.')) {
+        let gt = num(V[col][k.replace('B03.', 'B03GT.')]);
+        return isFinite(gt) ? gt : num(V[col][k.replace('B03.', 'B03TT.')]);
+      }
+      return num(V[col][k]);
+    };
+    const v0 = (col, k) => {
+      if (k.startsWith('B03.')) {
+        let gt = V[col][k.replace('B03.', 'B03GT.')];
+        if (typeof gt === 'number' && isFinite(gt)) return gt;
+        let tt = V[col][k.replace('B03.', 'B03TT.')];
+        return (typeof tt === 'number' && isFinite(tt)) ? tt : 0;
+      }
+      const x = V[col][k]; 
+      return (typeof x === 'number' && isFinite(x)) ? x : 0; 
+    };
+
+    /* Bình quân đầu kỳ - cuối kỳ. Kỳ trước không có số liệu 2 điểm nên lấy số điểm. */
+    function avgOf(col, k) {
+      if (col === 'p') return v('p', k);
+      const a = v('c', k), b = v('p', k);
+      if (!isFinite(a)) return NaN;
+      if (!isFinite(b)) return a;
+      return (a + b) / 2;
+    }
+
+    /* Bối cảnh tính toán cho 1 kỳ */
+    
+    function ctx(col) {
+      const g = {
+        col,
+        v: k => v(col, k),
+        v0: k => v0(col, k),
+        a: k => avgOf(col, k),
+        days: DAYS
+      };
+      g.EBIT = () => g.v('B02.50') + g.v0('B02.23');
+      g.EBITDA = () => g.EBIT() + g.v0('B03.02');
+      g.CFO = () => g.v('B03.20');
+      g.DEBT = () => g.v0('B01.320') + g.v0('B01.338');
+      g.NETDEBT = () => g.DEBT() - g.v0('B01.110') - g.v0('B01.120');
+      g.TAXRATE = () => {
+        const ebt = g.v('B02.50'), tax = g.v0('B02.51') + g.v0('B02.52');
+        if (!isFinite(ebt) || ebt <= 0) return 0.2;
+        const r = tax / ebt;
+        return (r >= 0 && r < 0.6) ? r : 0.2;
+      };
+      g.NOPAT = () => g.EBIT() * (1 - g.TAXRATE());
+      g.INVCAP = () => g.a('B01.400') + (avgOf(col, 'B01.320') || 0) + (avgOf(col, 'B01.338') || 0);
+      g.NWC = () => g.v('B01.100') - g.v('B01.310');
+      g.WCR = () => g.v0('B01.131') + g.v0('B01.140') - g.v0('B01.311') - g.v0('B01.312');
+      g.CAPEX = () => Math.abs(g.v0('B03.21'));
+      return g;
+    }
+
+    /* ---------- 3. ĐỊNH NGHĨA CHỈ SỐ ---------- */
+
+    const J = {
+      hi: (good, warn) => x => !isFinite(x) ? null : x >= good ? 'good' : x >= warn ? 'warn' : 'bad',
+      lo: (good, warn) => x => !isFinite(x) ? null : x <= good ? 'good' : x <= warn ? 'warn' : 'bad',
+      band: (lo, hi) => x => !isFinite(x) ? null : (x >= lo && x <= hi) ? 'good' : (x >= lo * 0.7 && x <= hi * 1.4) ? 'warn' : 'bad'
+    };
+
+    const RATIOS = [
+      /* --- Thanh khoản --- */
+      {
+        req: ["B01.100", "B01.310"], 
+        g: 'Thanh khoản', n: 'Hệ số thanh toán hiện hành', f: 'TSNH / Nợ ngắn hạn = [100]/[310]',
+        fmt: 'x', c: g => g.v('B01.100') / g.v('B01.310'), j: J.hi(1.5, 1.0),
+        note: 'Dưới 1 nghĩa là tài sản ngắn hạn không đủ trả nợ đến hạn trong 12 tháng.'
+      },
+      {
+        req: ["B01.100", "B01.310"], 
+        g: 'Thanh khoản', n: 'Hệ số thanh toán nhanh', f: '(TSNH − HTK) / Nợ NH = ([100]−[140])/[310]',
+        fmt: 'x', c: g => (g.v('B01.100') - g.v0('B01.140')) / g.v('B01.310'), j: J.hi(1.0, 0.7),
+        note: 'Loại hàng tồn kho vì đây là tài sản khó chuyển thành tiền nhất.'
+      },
+      {
+        req: ["B01.110", "B01.310"], 
+        g: 'Thanh khoản', n: 'Hệ số thanh toán tức thời', f: '(Tiền + ĐTTC NH) / Nợ NH = ([110]+[120])/[310]',
+        fmt: 'x', c: g => (g.v0('B01.110') + g.v0('B01.120')) / g.v('B01.310'), j: J.hi(0.5, 0.2),
+        note: 'Thước đo khắt khe nhất, dùng khi nghi ngờ chất lượng khoản phải thu.'
+      },
+      {
+        req: ["B01.100", "B01.310"], 
+        g: 'Thanh khoản', n: 'Vốn lưu động ròng (NWC)', f: 'TSNH − Nợ NH = [100]−[310]',
+        fmt: 'n', c: g => g.NWC(), j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'bad',
+        note: 'Âm nghĩa là doanh nghiệp đang dùng vốn ngắn hạn tài trợ cho tài sản dài hạn.'
+      },
+      {
+        req: ["B01.100", "B01.310", "B02.10"], 
+        g: 'Thanh khoản', n: 'NWC / Doanh thu thuần', f: '([100]−[310]) / [10]',
+        fmt: '%', c: g => g.NWC() / g.v('B02.10'), j: null,
+        note: 'Cường độ vốn lưu động. Tăng dần nghĩa là mỗi đồng doanh thu ngày càng ngốn nhiều vốn.'
+      },
+      {
+        req: ["B01.131", "B01.311"], 
+        g: 'Thanh khoản', n: 'Nhu cầu vốn lưu động (WCR)', f: 'Phải thu KH + HTK − Phải trả NB − Người mua trả trước',
+        fmt: 'n', c: g => g.WCR(), j: null,
+        note: 'WCR lớn hơn NWC nghĩa là phần chênh phải bù bằng vay ngắn hạn.'
+      },
+
+      /* --- Hiệu suất hoạt động --- */
+      {
+        req: ["B01.131", "B02.10"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay khoản phải thu', f: 'DTT / Phải thu KH bình quân',
+        fmt: 'x', c: g => g.v('B02.10') / g.a('B01.131'), j: null
+      },
+      {
+        req: ["B01.131", "B02.10"], 
+        g: 'Hiệu suất hoạt động', n: 'Kỳ thu tiền bình quân (DSO)', f: 'Số ngày kỳ × Phải thu KH bq / DTT',
+        fmt: 'd', c: g => g.days * g.a('B01.131') / g.v('B02.10'), j: J.lo(45, 75),
+        note: 'So với chính sách bán hàng. DSO vượt xa kỳ hạn cho nợ là dấu hiệu nợ khó đòi.'
+      },
+      {
+        req: ["B01.140", "B02.11"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay hàng tồn kho', f: 'GVHB / HTK bình quân',
+        fmt: 'x', c: g => g.v('B02.11') / g.a('B01.140'), j: null
+      },
+      {
+        req: ["B01.140", "B02.11"], 
+        g: 'Hiệu suất hoạt động', n: 'Kỳ tồn kho bình quân (DIO)', f: 'Số ngày kỳ × HTK bq / GVHB',
+        fmt: 'd', c: g => g.days * g.a('B01.140') / g.v('B02.11'), j: J.lo(60, 120),
+        note: 'Tăng mạnh trong khi doanh thu đi ngang là dấu hiệu hàng ứ đọng.'
+      },
+      {
+        req: ["B01.311", "B02.11"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay khoản phải trả', f: 'GVHB / Phải trả NB bình quân',
+        fmt: 'x', c: g => g.v('B02.11') / g.a('B01.311'), j: null
+      },
+      {
+        req: ["B01.311", "B02.11"], 
+        g: 'Hiệu suất hoạt động', n: 'Kỳ trả tiền bình quân (DPO)', f: 'Số ngày kỳ × Phải trả NB bq / GVHB',
+        fmt: 'd', c: g => g.days * g.a('B01.311') / g.v('B02.11'), j: null,
+        note: 'Kéo dài quá mức có thể là dấu hiệu thiếu tiền mặt, không phải quyền lực đàm phán.'
+      },
+      {
+        req: ["B01.131", "B01.140", "B01.311", "B02.10", "B02.11"], 
+        g: 'Hiệu suất hoạt động', n: 'Chu kỳ chuyển đổi tiền mặt (CCC)', f: 'DIO + DSO − DPO',
+        fmt: 'd', c: g => g.days * (g.a('B01.140') / g.v('B02.11') + g.a('B01.131') / g.v('B02.10') - g.a('B01.311') / g.v('B02.11')),
+        j: J.lo(60, 120),
+        note: 'Số ngày tiền bị kẹt trong chu kỳ kinh doanh. Âm là mô hình chiếm dụng vốn tốt.'
+      },
+      {
+        req: ["B01.220", "B02.10"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay tài sản cố định', f: 'DTT / TSCĐ bình quân',
+        fmt: 'x', c: g => g.v('B02.10') / g.a('B01.220'), j: null
+      },
+      {
+        req: ["B01.270", "B02.10"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay tổng tài sản', f: 'DTT / Tổng tài sản bình quân',
+        fmt: 'x', c: g => g.v('B02.10') / g.a('B01.270'), j: J.hi(1.0, 0.5)
+      },
+      {
+        req: ["B01.100", "B02.10"], 
+        g: 'Hiệu suất hoạt động', n: 'Vòng quay vốn lưu động', f: 'DTT / TSNH bình quân',
+        fmt: 'x', c: g => g.v('B02.10') / g.a('B01.100'), j: null
+      },
+
+      /* --- Cơ cấu vốn và đòn bẩy --- */
+      {
+        req: ["B01.270", "B01.300"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Hệ số nợ trên tổng tài sản', f: 'Nợ phải trả / Tổng TS = [300]/[270]',
+        fmt: '%', c: g => g.v('B01.300') / g.v('B01.270'), j: J.lo(0.6, 0.75)
+      },
+      {
+        req: ["B01.300", "B01.400"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Hệ số nợ trên vốn chủ (D/E)', f: 'Nợ phải trả / VCSH = [300]/[400]',
+        fmt: 'x', c: g => g.v('B01.300') / g.v('B01.400'), j: J.lo(1.5, 2.5),
+        note: 'Bao gồm cả nguồn vốn chiếm dụng không chịu lãi, nên đọc kèm chỉ tiêu ngay dưới.'
+      },
+      {
+        req: ["B01.400"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Nợ vay có lãi trên VCSH', f: '([320]+[338]) / [400]',
+        fmt: 'x', c: g => g.DEBT() / g.v('B01.400'), j: J.lo(1.0, 2.0),
+        note: 'Đây mới là đòn bẩy tài chính thực, phản ánh rủi ro vỡ nợ.'
+      },
+      {
+        req: ["B01.110", "B02.50", "B03.02"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Nợ vay ròng / EBITDA', f: '(Nợ vay − Tiền − ĐTTC NH) / EBITDA',
+        fmt: 'x', c: g => g.NETDEBT() / g.EBITDA(), j: J.lo(3, 4),
+        note: 'Số năm EBITDA cần có để trả hết nợ vay ròng. Trên 4 lần là mức cảnh báo.'
+      },
+      {
+        req: ["B01.270", "B01.400"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Hệ số nhân vốn chủ', f: 'Tổng TS / VCSH = [270]/[400]',
+        fmt: 'x', c: g => g.v('B01.270') / g.v('B01.400'), j: null
+      },
+      {
+        req: ["B02.50"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Khả năng thanh toán lãi vay (ICR)', f: 'EBIT / Chi phí lãi vay',
+        fmt: 'x', c: g => g.EBIT() / g.v('B02.23'), j: J.hi(3, 1.5),
+        note: 'Dưới 1,5 lần nghĩa là lợi nhuận hoạt động gần như chỉ đủ trả lãi.'
+      },
+      {
+        req: ["B03.20"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Khả năng trả lãi bằng tiền', f: '(CFO + Lãi vay) / Lãi vay',
+        fmt: 'x', c: g => (g.v('B03.20') + g.v('B02.23')) / g.v('B02.23'), j: J.hi(3, 1.5),
+        note: 'Đáng tin hơn ICR vì dựa trên dòng tiền thực chứ không phải lợi nhuận kế toán.'
+      },
+      {
+        req: ["B01.200", "B01.400"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Hệ số tự tài trợ tài sản dài hạn', f: 'VCSH / TSDH = [400]/[200]',
+        fmt: 'x', c: g => g.v('B01.400') / g.v('B01.200'), j: J.hi(1, 0.7)
+      },
+      {
+        req: ["B01.200", "B01.330", "B01.400"], 
+        g: 'Cơ cấu vốn và đòn bẩy', n: 'Nguồn vốn dài hạn / TSDH', f: '([400]+[330]) / [200]',
+        fmt: 'x', c: g => (g.v('B01.400') + g.v0('B01.330')) / g.v('B01.200'), j: J.hi(1.2, 1.0),
+        note: 'Dưới 1 là vi phạm nguyên tắc cân bằng tài chính: lấy vốn ngắn nuôi tài sản dài.'
+      },
+
+      /* --- Sinh lời --- */
+      {
+        req: ["B02.10", "B02.20"], 
+        g: 'Sinh lời', n: 'Biên lợi nhuận gộp', f: 'LN gộp / DTT = [20]/[10]',
+        fmt: '%', c: g => g.v('B02.20') / g.v('B02.10'), j: null,
+        note: 'Ổn định qua các kỳ là dấu hiệu năng lực định giá tốt. Giảm liên tục là mất lợi thế cạnh tranh.'
+      },
+      {
+        req: ["B02.10", "B02.50"], 
+        g: 'Sinh lời', n: 'Biên lợi nhuận hoạt động', f: 'EBIT / DTT',
+        fmt: '%', c: g => g.EBIT() / g.v('B02.10'), j: null
+      },
+      {
+        req: ["B02.10", "B02.50", "B03.02"], 
+        g: 'Sinh lời', n: 'Biên EBITDA', f: 'EBITDA / DTT',
+        fmt: '%', c: g => g.EBITDA() / g.v('B02.10'), j: null
+      },
+      {
+        req: ["B02.10", "B02.60"], 
+        g: 'Sinh lời', n: 'Biên lợi nhuận thuần', f: 'LNST / DTT = [60]/[10]',
+        fmt: '%', c: g => g.v('B02.60') / g.v('B02.10'), j: null
+      },
+      {
+        req: ["B02.10", "B02.25"], 
+        g: 'Sinh lời', n: 'Tỷ trọng chi phí bán hàng', f: '[25]/[10]',
+        fmt: '%', c: g => g.v('B02.25') / g.v('B02.10'), j: null
+      },
+      {
+        req: ["B02.10", "B02.26"], 
+        g: 'Sinh lời', n: 'Tỷ trọng chi phí quản lý', f: '[26]/[10]',
+        fmt: '%', c: g => g.v('B02.26') / g.v('B02.10'), j: null
+      },
+      {
+        req: ["B01.270", "B02.60"], 
+        g: 'Sinh lời', n: 'ROA', f: 'LNST / Tổng tài sản bình quân',
+        fmt: '%', c: g => g.v('B02.60') / g.a('B01.270'), j: J.hi(0.07, 0.03)
+      },
+      {
+        req: ["B01.270", "B02.50", "B02.51"], 
+        g: 'Sinh lời', n: 'ROA điều chỉnh', f: 'EBIT × (1 − thuế suất) / Tổng TS bq',
+        fmt: '%', c: g => g.NOPAT() / g.a('B01.270'), j: J.hi(0.08, 0.04),
+        note: 'Khử ảnh hưởng của cấu trúc vốn, dùng để so sánh giữa các doanh nghiệp khác mức vay nợ.'
+      },
+      {
+        req: ["B01.400", "B02.60"], 
+        g: 'Sinh lời', n: 'ROE', f: 'LNST / VCSH bình quân',
+        fmt: '%', c: g => g.v('B02.60') / g.a('B01.400'), j: J.hi(0.15, 0.08)
+      },
+      {
+        req: ["B01.400", "B02.50", "B02.51"], 
+        g: 'Sinh lời', n: 'ROIC', f: 'NOPAT / (VCSH + Nợ vay) bình quân',
+        fmt: '%', c: g => g.NOPAT() / g.INVCAP(), j: J.hi(0.12, 0.06),
+        note: 'So với chi phí vốn WACC. ROIC thấp hơn WACC nghĩa là đang phá hủy giá trị dù vẫn báo lãi.'
+      },
+      {
+        req: ["B01.270", "B01.310", "B02.50"], 
+        g: 'Sinh lời', n: 'ROCE', f: 'EBIT / (Tổng TS − Nợ NH) bình quân',
+        fmt: '%', c: g => g.EBIT() / (g.a('B01.270') - g.a('B01.310')), j: J.hi(0.12, 0.06)
+      },
+
+      /* --- Dòng tiền --- */
+      {
+        req: ["B02.60", "B03.20"], 
+        g: 'Dòng tiền', n: 'Chất lượng lợi nhuận (CFO / LNST)', f: '[B03.20] / [B02.60]',
+        fmt: 'x', c: g => g.v('B03.20') / g.v('B02.60'), j: J.hi(1, 0.6),
+        note: 'Chỉ số quan trọng nhất nhóm này. Dưới 1 kéo dài nghĩa là lợi nhuận không thu được bằng tiền.'
+      },
+      {
+        req: ["B02.10", "B03.20"], 
+        g: 'Dòng tiền', n: 'CFO / Doanh thu thuần', f: '[B03.20] / [B02.10]',
+        fmt: '%', c: g => g.v('B03.20') / g.v('B02.10'), j: J.hi(0.1, 0.05)
+      },
+      {
+        req: ["B03.20"], 
+        g: 'Dòng tiền', n: 'CFO / Nợ vay có lãi', f: '[B03.20] / ([320]+[338])',
+        fmt: 'x', c: g => g.v('B03.20') / g.DEBT(), j: J.hi(0.3, 0.15),
+        note: 'Nghịch đảo là số năm cần để trả hết nợ vay bằng dòng tiền kinh doanh.'
+      },
+      {
+        req: ["B01.310", "B03.20"], 
+        g: 'Dòng tiền', n: 'CFO / Nợ ngắn hạn', f: '[B03.20] / [310]',
+        fmt: 'x', c: g => g.v('B03.20') / g.v('B01.310'), j: J.hi(0.4, 0.2)
+      },
+      {
+        req: ["B01.100", "B01.310", "B02.50", "B02.51", "B03.02", "B03.21"], 
+        g: 'Dòng tiền', n: 'Dòng tiền tự do cho doanh nghiệp (FCFF)', f: 'NOPAT + Khấu hao − ΔNWC − CapEx',
+        fmt: 'n', c: g => {
+          const dn = (g.col === 'c' && isFinite(num(V.p['B01.100'])) && isFinite(num(V.p['B01.310'])))
+            ? (V.c['B01.100'] - V.c['B01.310']) - (V.p['B01.100'] - V.p['B01.310']) : 0;
+          return g.NOPAT() + g.v0('B03.02') - dn - g.CAPEX();
+        }, j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'warn'
+      },
+      {
+        req: ["B03.20", "B03.21"], 
+        g: 'Dòng tiền', n: 'Dòng tiền tự do cho chủ sở hữu (FCFE)', f: 'CFO − CapEx',
+        fmt: 'n', c: g => g.v('B03.20') - g.CAPEX(), j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'warn',
+        note: 'Chưa cộng vay ròng. Dương nghĩa là tự trang trải được đầu tư mà không cần vay thêm.'
+      },
+      {
+        req: ["B03.02", "B03.21"], 
+        g: 'Dòng tiền', n: 'Tỷ lệ tái đầu tư', f: 'CapEx / Khấu hao',
+        fmt: 'x', c: g => g.CAPEX() / g.v('B03.02'), j: null,
+        note: 'Trên 1 là đang mở rộng. Dưới 1 kéo dài nghĩa là không đầu tư thay thế, tài sản đang lão hóa.'
+      },
+    ];
+
+    /* ---------- 4. TIỆN ÍCH ĐỊNH DẠNG ---------- */
+
+    const fmtNum = (x, d = 0) => (!isFinite(x)) ? '—'
+      : x.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    function fmtVal(x, fmt) {
+      if (!isFinite(x)) return '—';
+      if (fmt === '%') return fmtNum(x * 100, 2) + '%';
+      if (fmt === 'x') return fmtNum(x, 2) + ' lần';
+      if (fmt === 'd') return fmtNum(x, 1) + ' ngày';
+      return fmtNum(x, Math.abs(x) < 100 ? 2 : 0);
+    }
+
+    const PILL = { good: 'Tốt', warn: 'Theo dõi', bad: 'Cảnh báo' };
+
+    function parseNum(s) {
+      if (typeof s === 'number') return isFinite(s) ? s : null;
+      if (s == null) return null;
+      let t = String(s).trim();
+      if (!t || t === '-' || t === '–' || t === '—' || t === 'x') return null;
+      let neg = false;
+      if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+      if (/^-/.test(t)) { neg = true; t = t.slice(1); }
+      t = t.replace(/[\s\u00A0'’]/g, '');
+      if (!/^[\d.,]+$/.test(t)) return null;
+      const hasDot = t.includes('.'), hasCom = t.includes(',');
+      if (hasDot && hasCom) {
+        t = (t.lastIndexOf(',') > t.lastIndexOf('.'))
+          ? t.replace(/\./g, '').replace(',', '.')
+          : t.replace(/,/g, '');
+      } else if (hasDot) {
+        t = /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
+      } else if (hasCom) {
+        t = /^\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+      }
+      const n = parseFloat(t);
+      if (!isFinite(n)) return null;
+      return neg ? -n : n;
+    }
+
+    const deaccent = s => String(s || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    /* ---------- 5. DỰNG FORM NHẬP LIỆU ---------- */
+
+    function buildGrid(st, tableId) {
+      const t = document.getElementById(tableId);
+      let h = '<thead><tr><th>Mã</th><th>Chỉ tiêu</th>'
+        + '<th class="num">Kỳ này / Số cuối kỳ</th>'
+        + '<th class="num">Kỳ trước / Số đầu kỳ</th></tr></thead><tbody>';
+      FIELDS.filter(f => f.st === st).forEach(f => {
+        if (f.sec) h += `<tr class="sect"><td colspan="4">${f.sec}</td></tr>`;
+        const k = K(f);
+        h += `<tr><td class="code">${f.code}</td>`
+          + `<td class="lbl">${f.key ? '<b>' : ''}${f.label}${f.key ? '</b>' : ''}`
+          + (f.note ? `<em>${f.note}</em>` : '') + `</td>`
+          + `<td class="num"><input class="v" data-k="${k}" data-col="c" inputmode="decimal" autocomplete="off"></td>`
+          + `<td class="num"><input class="v" data-k="${k}" data-col="p" inputmode="decimal" autocomplete="off"></td></tr>`;
+      });
+      t.innerHTML = h + '</tbody>';
+    }
+
+    function readInputs() {
+      V.c = {}; V.p = {};
+      document.querySelectorAll('input.v').forEach(el => {
+        const n = parseNum(el.value);
+        el.classList.toggle('filled', n !== null && !el.classList.contains('auto'));
+        if (n !== null) V[el.dataset.col][el.dataset.k] = n;
+      });
+      DAYS = parseFloat(document.getElementById('periodType').value) || 365;
+    }
+
+    function writeInputs(auto) {
+      document.querySelectorAll('input.v').forEach(el => {
+        const val = V[el.dataset.col][el.dataset.k];
+        if (val !== undefined && val !== null) {
+          el.value = fmtNum(val, Math.abs(val) % 1 ? 2 : 0);
+          if (auto) el.classList.add('auto');
+        }
+      });
+    }
+
+    /* ---------- 6. KIỂM TRA TÍNH CÂN ĐỐI ---------- */
+
+    const CHECKS = [
+      { n: 'Tổng tài sản = TSNH + TSDH', l: 'B01.270', r: ['B01.100', 'B01.200'] },
+      { n: 'Tổng tài sản = Nợ phải trả + VCSH', l: 'B01.270', r: ['B01.300', 'B01.400'] },
+      { n: 'Nợ phải trả = Nợ NH + Nợ DH', l: 'B01.300', r: ['B01.310', 'B01.330'] },
+      { n: 'Lợi nhuận gộp = DTT − GVHB', l: 'B02.20', r: ['B02.10', '-B02.11'] },
+      {
+        n: 'LN thuần HĐKD = LN gộp + DTTC − CPTC − CPBH − CPQL', l: 'B02.30',
+        r: ['B02.20', 'B02.21', '-B02.22', '-B02.25', '-B02.26']
+      },
+      { n: 'LNTT = LN thuần HĐKD + LN khác', l: 'B02.50', r: ['B02.30', 'B02.40'] },
+      { n: 'LNST = LNTT − Thuế TNDN', l: 'B02.60', r: ['B02.50', '-B02.51', '-B02.52'] },
+      { n: 'LC tiền thuần (Gián tiếp) = CFO + CFI + CFF', l: 'B03GT.50', r: ['B03GT.20', 'B03GT.30', 'B03GT.40'] },
+      { n: 'LC tiền thuần (Trực tiếp) = CFO + CFI + CFF', l: 'B03TT.50', r: ['B03TT.20', 'B03TT.30', 'B03TT.40'] }
+    ];
+
+    function runChecks() {
+      const box = document.getElementById('checks');
+      box.innerHTML = CHECKS.map(ck => {
+        const left = num(V.c[ck.l]);
+        if (!isFinite(left)) return `<div class="chk na"><b>${ck.n}</b><span>Chưa đủ dữ liệu</span></div>`;
+        let sum = 0, ok = true;
+        ck.r.forEach(t => {
+          const neg = t.startsWith('-'), key = neg ? t.slice(1) : t;
+          const x = V.c[key];
+          if (typeof x !== 'number') { if (!neg && ['B01.100', 'B01.200', 'B01.300', 'B01.400', 'B01.310', 'B02.10', 'B02.20', 'B02.30', 'B02.50'].includes(key)) ok = false; return; }
+          sum += neg ? -x : x;
+        });
+        if (!ok) return `<div class="chk na"><b>${ck.n}</b><span>Chưa đủ dữ liệu</span></div>`;
+        const diff = left - sum;
+        const tol = Math.max(Math.abs(left) * 0.005, 1);
+        const pass = Math.abs(diff) <= tol;
+        return `<div class="chk ${pass ? 'ok' : 'no'}"><b>${pass ? 'Khớp' : 'Lệch'} &middot; ${ck.n}</b>`
+          + `<span>${fmtNum(left)} so với ${fmtNum(sum)}${pass ? '' : ' &middot; chênh ' + fmtNum(diff)}</span></div>`;
+      }).join('');
+    }
+
+    /* ---------- 7. ĐỌC FILE ---------- */
+
+    const log = m => { document.getElementById('uplog').textContent = m; };
+
+    function detectStatement(rowText) {
+      const s = deaccent(rowText);
+      if (/BANGCANDOIKETOAN|CANDOIKETOAN|BALANCESHEET/.test(s)) return 'B01';
+      if (/KETQUAHOATDONGKINHDOANH|KETQUAKINHDOANH|BAOCAOKETQUA|INCOMESTATEMENT/.test(s)) return 'B02';
+      if (/LUUCHUYENTIENTE.*TRUCTIEP|LCTT.*TRUCTIEP/.test(s)) return 'B03TT';
+      if (/LUUCHUYENTIENTE.*GIANTIEP|LCTT.*GIANTIEP/.test(s)) return 'B03GT';
+      if (/LUUCHUYENTIENTE|CASHFLOW|LCTT/.test(s)) {
+        if (/TIENTHUTUBANHANG/.test(s)) return 'B03TT';
+        if (/LOINHUANTRUOCTHUE/.test(s)) return 'B03GT';
+        return 'B03GT';
+      }
+      return null;
+    }
+
+    /* Nhận vào mảng các dòng, mỗi dòng là mảng ô. Trả về số chỉ tiêu đã lấy được. */
+
+    // Handle 331 alias
+    const ALIASES = { '331': '311' };
+
+    /* Nhận vào mảng các dòng, mỗi dòng là mảng ô. Trả về số chỉ tiêu đã lấy được. */
+    function ingest(rows) {
+      const ALL = new Set([...STMT_CODES.B01, ...STMT_CODES.B02, ...(STMT_CODES.B03GT || []), ...(STMT_CODES.B03TT || [])]);
+
+      // Xác định cột chứa mã số: cột có nhiều ô khớp mã hợp lệ nhất
+      const tally = {};
+      rows.forEach(r => r.forEach((cell, j) => {
+        const s = String(cell == null ? '' : cell).trim();
+        const scode = ALIASES[s] || s;
+        if (/^\d{1,3}$/.test(scode) && (ALL.has(scode) || ALL.has(scode.replace(/^0+/, '')))) tally[j] = (tally[j] || 0) + 1;
+      }));
+      let codeCol = -1, best = 0;
+      Object.keys(tally).forEach(j => { if (tally[j] > best) { best = tally[j]; codeCol = +j; } });
+      if (best < 4) codeCol = -1;   // không tìm được cột rõ ràng, quét cả dòng
+
+      let st = null, got = 0;
+      const seen = new Set();
+
+      rows.forEach(r => {
+        const rowText = r.map(x => x == null ? '' : String(x)).join(' ');
+        const d = detectStatement(rowText);
+        if (d) st = d;
+
+        const idxs = codeCol >= 0 ? [codeCol] : r.map((_, j) => j);
+        for (const j of idxs) {
+          const cell = r[j];
+          let s = String(cell == null ? '' : cell).trim();
+          s = ALIASES[s] || s; // MAP 331 -> 311
+          if (!/^\d{1,3}$/.test(s)) continue;
+          const cands = st ? [st] : ['B01', 'B02', 'B03GT', 'B03TT'];
+          let hit = null, code = null;
+          for (const cs of cands) {
+            if (STMT_CODES[cs] && STMT_CODES[cs].has(s)) { hit = cs; code = s; break; }
+            const pad = s.padStart(2, '0');
+            if (STMT_CODES[cs] && STMT_CODES[cs].has(pad)) { hit = cs; code = pad; break; }
+          }
+          if (!hit) continue;
+          const key = hit + '.' + code;
+          if (seen.has(key)) continue;
+
+          // gom các ô số phía sau cột mã
+          let nums = [];
+          for (let q = j + 1; q < r.length; q++) {
+            const n = parseNum(r[q]);
+            if (n !== null) nums.push(n);
+          }
+          if (!nums.length) continue;
+          // loại cột "Thuyết minh"
+          const mx = Math.max(...nums.map(Math.abs));
+          while (nums.length > 1 && Math.abs(nums[0]) < 100 && mx > 10000 && Number.isInteger(nums[0])) nums.shift();
+
+          seen.add(key);
+          if (typeof V.c[key] !== 'number') V.c[key] = nums[0];
+          if (nums.length > 1 && typeof V.p[key] !== 'number') V.p[key] = nums[1];
+          got++;
+          break;
+        }
+      });
+      return got;
+    }
+
+
+    
+    function parseNumStrict(s) {
+      if (typeof s === 'number') return isFinite(s) ? s : null;
+      if (s == null) return null;
+      let t = String(s).trim();
+      if (!t || /^[-–—x]+$/.test(t)) return null;
+      let neg = false;
+      if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1,-1); }
+      if (/^-/.test(t)) { neg = true; t = t.slice(1); }
+      t = t.replace(/[\s\u00A0'’]/g,'');
+      if (!/^[\d.,]+$/.test(t)) return null;
+
+      const hasDot = t.includes('.'), hasCom = t.includes(',');
+      let out = null;
+      if (hasDot && hasCom) {
+        out = (t.lastIndexOf(',') > t.lastIndexOf('.')) ? t.replace(/\./g,'').replace(',', '.') : t.replace(/,/g,'');
+      } else if (hasDot) {
+        if (/^\d{1,3}(\.\d{3})+$/.test(t)) out = t.replace(/\./g,'');
+        else if (/^\d+\.\d{1,2}$/.test(t)) out = t;
+        else return null;
+      } else if (hasCom) {
+        if (/^\d{1,3}(,\d{3})+$/.test(t)) out = t.replace(/,/g,'');
+        else if (/^\d+,\d{1,2}$/.test(t)) out = t.replace(',', '.');
+        else return null;
+      } else out = t;
+
+      const n = parseFloat(out);
+      if (!isFinite(n)) return null;
+      return neg ? -n : n;
+    }
+
+    const median = a => { const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+
+    function buildRows(tokens) {
+      const toks = tokens.filter(t => t.s && t.s.trim());
+      if (!toks.length) return { rows: [], medH: 10 };
+      const hs = toks.map(t => t.h).sort((a,b) => a-b);
+      const medH = hs[Math.floor(hs.length/2)] || 10;
+      const yTol = medH * 0.55;
+
+      const sorted = [...toks].sort((a,b) => (b.y - a.y) || (a.x - b.x));
+      const rows = []; let cur = null;
+      for (const t of sorted) {
+        if (!cur || Math.abs(cur.y - t.y) > yTol) { cur = { y: t.y, items: [] }; rows.push(cur); }
+        cur.items.push(t);
+      }
+      const gapTol = medH * 0.45;
+      rows.forEach(r => {
+        r.items.sort((a,b) => a.x - b.x);
+        const cells = []; let c = null;
+        for (const t of r.items) {
+          if (c && (t.x - (c.x + c.w)) < gapTol) {
+            c.s += t.s; c.w = (t.x + t.w) - c.x;
+          } else {
+            c = { s: t.s, x: t.x, w: t.w }; cells.push(c);
+          }
+        }
+        r.cells = cells.map(c => ({ s: c.s.trim(), x: c.x, w: c.w, r: c.x + c.w, cx: c.x + c.w/2 }));
+      });
+      return { rows, medH };
+    }
+
+    function detectColumns(rows, codeSet) {
+      const codeXs = [];
+      rows.forEach(r => r.cells.forEach(c => {
+        if (/^\d{1,3}$/.test(c.s) && (codeSet.has(c.s) || codeSet.has(c.s.padStart(2,'0')))) codeXs.push(c.cx);
+      }));
+      if (codeXs.length < 3) return null;
+      const codeX = median(codeXs);
+      const codeTol = 40;
+
+      const numRs = [];
+      rows.forEach(r => r.cells.forEach(c => {
+        if (c.cx <= codeX + codeTol) return;
+        const v = parseNumStrict(c.s);
+        if (v !== null) numRs.push({ r: c.r, v });
+      }));
+      if (numRs.length < 4) return null;
+
+      numRs.sort((a,b) => a.r - b.r);
+      const clusters = []; let cl = null;
+      for (const n of numRs) {
+        if (!cl || n.r - cl.r > 25) { cl = { r: n.r, vals: [] }; clusters.push(cl); }
+        cl.vals.push(n.v); cl.r = n.r;
+      }
+      const value = clusters.filter(c => {
+        const mag = median(c.vals.map(Math.abs));
+        const allSmallInt = c.vals.every(v => Number.isInteger(v) && Math.abs(v) < 100);
+        return !(allSmallInt && mag < 100) && c.vals.length >= 3;
+      });
+      return { codeX, codeTol, columns: value.map(c => c.r) };
+    }
+
+    function extractPage(rows, cols, codeSet, stOf) {
+      const out = [];
+      rows.forEach((r, ri) => {
+        const codeCell = r.cells.find(c =>
+          Math.abs(c.cx - cols.codeX) < cols.codeTol &&
+          /^\d{1,3}$/.test(c.s) && (codeSet.has(c.s) || codeSet.has(c.s.padStart(2,'0'))));
+        if (!codeCell) return;
+        
+        let sCode = ALIASES[codeCell.s] || codeCell.s;
+        const code = codeSet.has(sCode) ? sCode : sCode.padStart(2,'0');
+
+        let label = r.cells.filter(c => c.r < cols.codeX - 5).map(c => c.s).join(' ').trim();
+        if (!label && ri > 0) {
+          const prev = rows[ri-1];
+          if (prev && !prev.cells.some(c => Math.abs(c.cx - cols.codeX) < cols.codeTol))
+            label = prev.cells.filter(c => c.r < cols.codeX - 5).map(c => c.s).join(' ').trim();
+        }
+
+        const vals = cols.columns.map(colR => {
+          let bestC = null, bestD = 1e9;
+          for (const c of r.cells) {
+            if (c.cx <= cols.codeX + cols.codeTol) continue;
+            const d = Math.abs(c.r - colR);
+            if (d < bestD && d < 30) { bestD = d; bestC = c; }
+          }
+          return bestC ? parseNumStrict(bestC.s) : null;
+        });
+        out.push({ code, label, vals, st: stOf });
+      });
+      return out;
+    }
+
+    
+    async function readXLSX(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      let recs = [];
+      wb.SheetNames.forEach(name => {
+        const arr = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null, blankrows: false });
+        for (let i = 0; i < arr.length; i++) {
+          const row = arr[i];
+          if (!row || row.length < 2) continue;
+          let st = String(row[0] || '').trim();
+          let code = String(row[1] || '').trim();
+          if (!st || !code) continue;
+          
+          if (!STMT_CODES[st]) continue;
+          if (STMT_CODES[st].has(code) || STMT_CODES[st].has(code.padStart(2, '0'))) {
+             code = STMT_CODES[st].has(code) ? code : code.padStart(2, '0');
+             const v0 = typeof row[2] === 'number' ? row[2] : parseNumStrict(String(row[2] || ''));
+             const v1 = typeof row[3] === 'number' ? row[3] : parseNumStrict(String(row[3] || ''));
+             recs.push({ code, label: `Từ Excel dòng ${i+1}`, vals: [v0, v1], st, source: 'excel' });
+          }
+        }
+      });
+      return recs;
+    }
+
+
+    
+    async function readPDF(file) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let recs = [];
+      let totalText = 0;
+      let lastCols = null;
+      let lastSt = null;
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        totalText += tc.items.length;
+        
+        const tokens = tc.items.map(i => ({
+          s: i.str, x: i.transform[4], y: i.transform[5], 
+          w: i.width, h: i.height || Math.abs(i.transform[3]) || 10
+        }));
+
+        const { rows } = buildRows(tokens);
+        if (!rows.length) continue;
+
+        const txt = deaccent(tokens.map(t=>t.s).join(' '));
+        let curSt = null;
+        if (/BANGCANDOIKETOAN|CANDOIKETOAN|BALANCESHEET/.test(txt)) curSt = 'B01';
+        else if (/KETQUAHOATDONGKINHDOANH|KETQUAKINHDOANH|BAOCAOKETQUA|INCOMESTATEMENT/.test(txt)) curSt = 'B02';
+        else if (/LUUCHUYENTIENTE.*TRUCTIEP|LCTT.*TRUCTIEP/.test(txt)) curSt = 'B03TT';
+        else if (/LUUCHUYENTIENTE.*GIANTIEP|LCTT.*GIANTIEP/.test(txt)) curSt = 'B03GT';
+        else if (/LUUCHUYENTIENTE|CASHFLOW|LCTT/.test(txt)) {
+          if (/TIENTHUTUBANHANG/.test(txt)) curSt = 'B03TT';
+          else if (/LOINHUANTRUOCTHUE/.test(txt)) curSt = 'B03GT';
+          else curSt = 'B03GT';
+        }
+        
+        if (curSt) lastSt = curSt;
+        if (!lastSt) continue;
+
+        if (p === 1 || curSt !== lastSt) {
+          let _u = '';
+          if (/TRIEUDONG|1\.000\.000/.test(txt)) _u = 'triệu đồng';
+          else if (/NGHINDONG|1\.000/.test(txt)) _u = 'nghìn đồng';
+          else if (/TYDONG/.test(txt)) _u = 'tỷ đồng';
+          else if (/VND|VNĐ|DONG/.test(txt)) _u = 'đồng';
+          if (_u) {
+            let _el = document.getElementById('unit');
+            let _old = _el.value;
+            _el.value = _u;
+            if (_el.value === '') _el.value = _old;
+          }
+          else if (/VND/.test(txt) || /DONG/.test(txt)) document.getElementById('unit').value = 'VND';
+        }
+
+        const set = STMT_CODES[lastSt];
+        if (!set) continue;
+
+        let cols = detectColumns(rows, set);
+        if (cols) lastCols = cols;
+        if (!lastCols) continue;
+
+        const pageRecs = extractPage(rows, lastCols, set, lastSt);
+        recs = recs.concat(pageRecs);
+      }
+      
+      if (pdf.numPages > 0 && totalText < 50) {
+        throw new Error('File PDF này là dạng ảnh scan (không có lớp chữ). Hệ thống không đọc được ảnh. Xin vui lòng điền số vào file mẫu Excel để tải lên!');
+      }
+      return recs;
+    }
+
+
+
+    
+        let pendingRecs = [];
+
+    async function handleFiles(files) {
+      if (!files || files.length === 0) return;
+
+      let allLogs = [];
+      let allRecs = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = file.name.split('.').pop().toLowerCase();
+        log('Đang đọc ' + file.name + ' ...');
+        try {
+          let recs;
+          if (ext === 'pdf') {
+            if (!window.pdfjsLib) throw new Error('Thư viện PDF chưa tải xong.');
+            recs = await readPDF(file);
+          } else {
+            if (!window.XLSX) throw new Error('Thư viện Excel chưa tải xong.');
+            recs = await readXLSX(file);
+          }
+          allRecs = allRecs.concat(recs);
+          allLogs.push(`[${file.name}] Đã lấy ${recs.length} bản ghi.`);
+        } catch (e) {
+          allLogs.push(`[${file.name}] Lỗi: ${e.message}`);
+        }
+      }
+
+      log(allLogs.join('\n'));
+      if (allRecs.length > 0) {
+        showConfirm(allRecs);
+      }
+    }
+
+    function checkConfirmBalance() {
+      const C = {};
+      const P = {};
+      const cbxs = document.querySelectorAll('.chk-rec');
+      cbxs.forEach(cbx => {
+        if (cbx.checked) {
+          const r = pendingRecs[cbx.dataset.idx];
+          const key = r.st + '.' + r.code;
+          if (r.vals[0] != null) C[key] = r.vals[0];
+          if (r.vals[1] != null) P[key] = r.vals[1];
+        }
+      });
+
+      const getC = (k) => C[k] || 0;
+      const fmt = (v) => v.toLocaleString('vi-VN');
+
+      const checks = [
+        { n: 'Cân đối Kế toán (270 = 100 + 200)', left: getC('B01.270'), right: getC('B01.100') + getC('B01.200') },
+        { n: 'Nguồn vốn (270 = 300 + 400)', left: getC('B01.270'), right: getC('B01.300') + getC('B01.400') },
+        { n: 'Lợi nhuận gộp (20 = 10 - 11)', left: getC('B02.20'), right: getC('B02.10') - getC('B02.11') }
+      ];
+
+      let html = '';
+      checks.forEach(ck => {
+        if (!ck.left && !ck.right) return; // ignore if both 0
+        const diff = ck.left - ck.right;
+        const pass = Math.abs(diff) < 1;
+        html += `<div style="padding:10px 14px; border-radius:6px; background:${pass ? 'var(--ledger-soft)' : 'var(--stamp-soft)'}; color:${pass ? 'var(--ledger)' : 'var(--stamp)'}; border-left:4px solid ${pass ? 'var(--ledger)' : 'var(--stamp)'}; font-size:14px;">
+          <b>${ck.n}:</b> ${pass ? 'Khớp' : 'Lệch ' + fmt(diff)} (Trái: ${fmt(ck.left)} / Phải: ${fmt(ck.right)})
+        </div>`;
+      });
+      document.getElementById('confirm-checks').innerHTML = html;
+    }
+
+    function showConfirm(recs) {
+      pendingRecs = recs;
+      document.getElementById('confirm-block').style.display = 'block';
+      document.getElementById('confirm-tag').innerText = recs.length + ' bản ghi';
+
+      // Count occurrences
+      const counts = {};
+      recs.forEach(r => {
+        const k = r.st + '.' + r.code;
+        counts[k] = (counts[k] || 0) + 1;
+      });
+
+      const tbody = document.querySelector('#confirm-grid tbody');
+      let html = '';
+      recs.forEach((r, idx) => {
+        const key = r.st + '.' + r.code;
+        const field = FIELDS.find(f => f.st === r.st && f.code === r.code);
+        const sysLabel = field ? field.label : '';
+        const isDup = counts[key] > 1;
+        const checked = isDup ? '' : 'checked';
+        const v0 = r.vals[0] != null ? r.vals[0].toLocaleString('vi-VN') : '';
+        const v1 = r.vals[1] != null ? r.vals[1].toLocaleString('vi-VN') : '';
+        
+        html += `<tr style="${isDup ? 'background:#fef3c7' : ''}">
+          <td><input type="checkbox" class="chk-rec" data-idx="${idx}" ${checked} onchange="checkConfirmBalance()"></td>
+          <td class="code">${key}</td>
+          <td class="lbl">${r.label || ''}</td>
+          <td class="lbl" style="color:var(--ink-soft)">${sysLabel}</td>
+          <td class="num">${v0}</td>
+          <td class="num">${v1}</td>
+          <td>${r.page || ''}</td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+      checkConfirmBalance();
+    }
+
+    document.getElementById('btnConfirm').addEventListener('click', () => {
+      const cbxs = document.querySelectorAll('.chk-rec');
+      let got = 0;
+      cbxs.forEach(cbx => {
+        if (cbx.checked) {
+          const r = pendingRecs[cbx.dataset.idx];
+          const key = r.st + '.' + r.code;
+          if (r.vals[0] != null) { V.c[key] = r.vals[0]; got++; }
+          if (r.vals[1] != null) V.p[key] = r.vals[1];
+        }
+      });
+      
+      document.getElementById('confirm-block').style.display = 'none';
+      writeInputs(true);
+      readInputs(); runChecks();
+      log('Đã áp dụng ' + got + ' chỉ tiêu vào biểu mẫu.');
+
+      if (Object.keys(V.c).some(k=>k.startsWith('B03TT'))) {
+        const btn = document.querySelector('button[data-b03="TT"]');
+        if(btn) btn.click();
+      } else if (Object.keys(V.c).some(k=>k.startsWith('B03GT'))) {
+        const btn = document.querySelector('button[data-b03="GT"]');
+        if(btn) btn.click();
+      }
+    });
+
+    
+    function ratioRows() {
+      const gc = ctx('c'), gp = ctx('p');
+      const ck = (r, g) => !r.req || r.req.every(k => isFinite(g.v(k)));
+      return RATIOS.map(r => {
+        const cur = ck(r, gc) ? r.c(gc) : null;
+        let prev = NaN;
+        try { prev = ck(r, gp) ? r.c(gp) : null; } catch (e) { }
+        const j = r.j ? r.j(cur) : null;
+        let delta = '';
+        if (isFinite(cur) && isFinite(prev) && prev !== 0) {
+          const d = (cur - prev) / Math.abs(prev);
+          delta = `<span class="delta ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(d) * 100, 1)}%</span>`;
+        }
+        return { r, cur, prev, j, delta };
+      });
+    }
+
+    function renderGroup(name, list) {
+      const rows = list.map(o => `<tr>
+      <td><b>${o.r.n}</b>${o.r.note ? `<div style="color:var(--ink-soft);font-size:11.5px;margin-top:2px">${o.r.note}</div>` : ''}</td>
+      <td class="formula">${o.r.f}</td>
+      <td class="num">${fmtVal(o.cur, o.r.fmt)}</td>
+      <td class="num">${fmtVal(o.prev, o.r.fmt)}</td>
+      <td class="num">${o.delta || '—'}</td>
+      <td>${o.j ? `<span class="pill ${o.j}">${PILL[o.j]}</span>` : '<span class="pill flat">Tùy ngành</span>'}</td>
+    </tr>`).join('');
+      return `<div class="block"><h2>${name}</h2><div class="body" style="padding:0">
+    <table class="res"><thead><tr>
+      <th style="width:30%">Chỉ số</th><th style="width:24%">Công thức</th>
+      <th class="num">Kỳ này</th><th class="num">Kỳ trước</th><th class="num">Biến động</th><th>Đánh giá</th>
+    </tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    }
+
+    function computeDupont(g) {
+      const ebit = g.EBIT();
+      const t1 = g.v('B02.60') / g.v('B02.50');
+      const t2 = g.v('B02.50') / ebit;
+      const t3 = ebit / g.v('B02.10');
+      const t4 = g.v('B02.10') / g.a('B01.270');
+      const t5 = g.a('B01.270') / g.a('B01.400');
+      return {
+        "Ganh nang thue": t1,
+        "Ganh nang lai": t2,
+        "Bien HD": t3,
+        "Vong quay TS": t4,
+        "Don bay": t5,
+        "ROE(tich)": t1 * t2 * t3 * t4 * t5
+      };
+    }
+
+    function renderDupont() {
+      const g = ctx('c');
+      const d = computeDupont(g);
+      const nodes = [
+        ['Gánh nặng thuế', 'LNST / LNTT', d["Ganh nang thue"], 'x'],
+        ['Gánh nặng lãi vay', 'LNTT / EBIT', d["Ganh nang lai"], 'x'],
+        ['Biên LN hoạt động', 'EBIT / DTT', d["Bien HD"], '%'],
+        ['Vòng quay tổng TS', 'DTT / TTS bq', d["Vong quay TS"], 'x'],
+        ['Đòn bẩy tài chính', 'TTS bq / VCSH bq', d["Don bay"], 'x'],
+      ];
+      const roe = nodes.reduce((a, n) => a * n[2], 1);
+      let h = '<div class="dupont">';
+      nodes.forEach((n, i) => {
+        if (i) h += `<div class="op">×</div>`;
+        h += `<div class="node"><small>${n[0]}</small><b>${fmtVal(n[2], n[3])}</b><em>${n[1]}</em></div>`;
+      });
+      h += `<div class="op">=</div><div class="node out"><small>ROE</small><b>${fmtVal(roe, '%')}</b><em>Phân rã 5 bước</em></div></div>`;
+      h += `<p class="hint" style="margin:14px 0 0">Đọc theo chiều ngang qua nhiều kỳ. Nếu ROE tăng mà chỉ có <b>đòn bẩy tài chính</b> tăng, còn biên lợi nhuận hoạt động và vòng quay tài sản đi ngang hoặc giảm, thì ROE tăng hoàn toàn nhờ vay nợ chứ không phải nhờ hiệu quả kinh doanh.</p>`;
+      return `<div class="block"><h2>Phân rã DuPont 5 bước</h2><div class="body">${h}</div></div>`;
+    }
+
+    const CFM = [
+      ['+', '−', '−', 'Trưởng thành, khỏe mạnh', 'Tiền tự làm ra đủ để đầu tư và trả bớt nợ. Trạng thái lý tưởng.'],
+      ['+', '−', '+', 'Đang tăng trưởng', 'Tự làm ra tiền và huy động thêm vốn để mở rộng. Cần theo dõi hiệu quả đầu tư.'],
+      ['+', '+', '−', 'Đang thu hẹp', 'Bán bớt tài sản để trả nợ. Có thể là tái cơ cấu chủ động hoặc dấu hiệu khó khăn.'],
+      ['+', '+', '+', 'Tích lũy tiền mặt', 'Gom tiền từ mọi nguồn. Thường trước một thương vụ lớn hoặc do phòng thủ.'],
+      ['−', '−', '+', 'Giai đoạn đầu, đốt tiền', 'Sống bằng vốn huy động. Chấp nhận được với startup, rủi ro với doanh nghiệp lâu năm.'],
+      ['−', '+', '+', 'Cầm cự', 'Kinh doanh lỗ tiền, phải bán tài sản và vay thêm để duy trì. Cảnh báo đỏ.'],
+      ['−', '+', '−', 'Thanh lý để trả nợ', 'Bán tài sản trả nợ trong khi hoạt động vẫn âm tiền. Rủi ro rất cao.'],
+      ['−', '−', '−', 'Cạn kiệt', 'Đốt tiền ở cả ba mặt, chỉ sống nhờ tiền tồn từ trước. Nguy hiểm.'],
+    ];
+
+    function renderCashMatrix() {
+      const s = k => { const x = num(V.c[k]); return !isFinite(x) ? null : (x >= 0 ? '+' : '−'); };
+      const sig = [s('B03.20'), s('B03.30'), s('B03.40')];
+      const rows = CFM.map(r => {
+        const hit = sig[0] && r[0] === sig[0] && r[1] === sig[1] && r[2] === sig[2];
+        return `<tr class="${hit ? 'hit' : ''}"><td class="sign">${r[0]}</td><td class="sign">${r[1]}</td><td class="sign">${r[2]}</td>
+      <td><b>${r[3]}</b></td><td style="color:var(--ink-soft)">${r[4]}</td></tr>`;
+      }).join('');
+      const cur = sig[0] ? `Doanh nghiệp đang ở dấu <b>CFO ${sig[0]} / CFI ${sig[1]} / CFF ${sig[2]}</b>.` : 'Chưa đủ dữ liệu lưu chuyển tiền tệ.';
+      return `<div class="block"><h2>Ma trận dấu dòng tiền</h2><div class="body">
+    <p class="hint">${cur}</p>
+    <table class="cfm"><thead><tr><th>CFO</th><th>CFI</th><th>CFF</th><th>Chẩn đoán</th><th>Diễn giải</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+    }
+
+    function renderStructure() {
+      const rowsOf = (title, items, base) => {
+        const bC = num(V.c[base]), bP = num(V.p[base]);
+        return `<tr class="sect"><td colspan="5" style="background:#f4f2ec;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ledger);padding:8px 12px">${title}</td></tr>`
+          + items.map(([k, lab]) => {
+            const c = num(V.c[k]), p = num(V.p[k]);
+            const gr = (isFinite(c) && isFinite(p) && p !== 0) ? (c - p) / Math.abs(p) : NaN;
+            return `<tr><td>${lab}</td><td class="num">${fmtNum(c)}</td>
+          <td class="num">${fmtVal(c / bC, '%')}</td><td class="num">${fmtVal(p / bP, '%')}</td>
+          <td class="num">${isFinite(gr) ? `<span class="delta ${gr >= 0 ? 'up' : 'down'}">${gr >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(gr) * 100, 1)}%</span>` : '—'}</td></tr>`;
+          }).join('');
+      };
+      const body =
+        rowsOf('Cơ cấu tài sản (% Tổng tài sản)', [
+          ['B01.110', 'Tiền và tương đương tiền'], ['B01.130', 'Phải thu ngắn hạn'], ['B01.140', 'Hàng tồn kho'],
+          ['B01.100', 'Tài sản ngắn hạn'], ['B01.220', 'Tài sản cố định'], ['B01.200', 'Tài sản dài hạn']
+        ], 'B01.270')
+        + rowsOf('Cơ cấu nguồn vốn (% Tổng nguồn vốn)', [
+          ['B01.310', 'Nợ ngắn hạn'], ['B01.320', 'Vay ngắn hạn'], ['B01.330', 'Nợ dài hạn'],
+          ['B01.338', 'Vay dài hạn'], ['B01.300', 'Nợ phải trả'], ['B01.400', 'Vốn chủ sở hữu']
+        ], 'B01.270')
+        + rowsOf('Cơ cấu kết quả kinh doanh (% Doanh thu thuần)', [
+          ['B02.11', 'Giá vốn hàng bán'], ['B02.20', 'Lợi nhuận gộp'], ['B02.25', 'Chi phí bán hàng'],
+          ['B02.26', 'Chi phí quản lý'], ['B02.23', 'Chi phí lãi vay'], ['B02.50', 'Lợi nhuận trước thuế'], ['B02.60', 'Lợi nhuận sau thuế']
+        ], 'B02.10');
+      return `<div class="block"><h2>Phân tích cơ cấu và tăng trưởng</h2><div class="body" style="padding:0">
+    <table class="res"><thead><tr><th style="width:34%">Chỉ tiêu</th><th class="num">Giá trị kỳ này</th>
+    <th class="num">Tỷ trọng kỳ này</th><th class="num">Tỷ trọng kỳ trước</th><th class="num">Tăng trưởng</th></tr></thead>
+    <tbody>${body}</tbody></table></div></div>`;
+    }
+
+    function computeAltman(g) {
+      const ta = g.v('B01.270');
+      const X1 = g.NWC() / ta, X2 = g.v('B01.421') / ta, X3 = g.EBIT() / ta;
+      const eq = g.v('B01.400'), lb = g.v('B01.300');
+      const X4 = eq / lb;
+      return {
+        X1, X2, X3, X4,
+        Zpp: 6.56 * X1 + 3.26 * X2 + 6.72 * X3 + 1.05 * X4
+      };
+    }
+
+    function renderScores() {
+      const g = ctx('c');
+      const a = computeAltman(g);
+      const X1 = a.X1, X2 = a.X2, X3 = a.X3, X4 = a.X4;
+      const zpp = a.Zpp;
+      const ta = g.v('B01.270');
+      const lb = g.v('B01.300');
+      const cap = num(V.c['MKT.SLCP']) * num(V.c['MKT.GIA']);
+      const z = isFinite(cap) ? 1.2 * X1 + 1.4 * X2 + 3.3 * X3 + 0.6 * (cap / lb) + 1.0 * (g.v('B02.10') / ta) : NaN;
+      const band = (val, hi, lo) => !isFinite(val) ? ['flat', 'Chưa đủ dữ liệu']
+        : val > hi ? ['good', 'Vùng an toàn'] : val > lo ? ['warn', 'Vùng xám'] : ['bad', 'Nguy cơ kiệt quệ tài chính'];
+      const [c1, t1] = band(zpp, 2.6, 1.1);
+      const [c2, t2] = band(z, 2.99, 1.81);
+      return `<div class="block"><h2>Chỉ số tổng hợp Altman Z-Score</h2><div class="body" style="padding:0">
+    <table class="res"><thead><tr><th>Mô hình</th><th class="formula">Cấu phần</th><th class="num">Giá trị</th><th>Ngưỡng</th><th>Kết luận</th></tr></thead><tbody>
+    <tr><td><b>Z'' (doanh nghiệp chưa niêm yết / phi sản xuất)</b><div style="color:var(--ink-soft);font-size:11.5px">6,56·X1 + 3,26·X2 + 6,72·X3 + 1,05·X4</div></td>
+      <td class="formula">X1=${fmtNum(X1, 3)} X2=${fmtNum(X2, 3)}<br>X3=${fmtNum(X3, 3)} X4=${fmtNum(X4, 3)}</td>
+      <td class="num" style="font-size:17px"><b>${fmtNum(zpp, 2)}</b></td><td>&gt;2,6 an toàn &middot; &lt;1,1 nguy hiểm</td>
+      <td><span class="pill ${c1}">${t1}</span></td></tr>
+    <tr><td><b>Z (doanh nghiệp sản xuất niêm yết)</b><div style="color:var(--ink-soft);font-size:11.5px">1,2·X1 + 1,4·X2 + 3,3·X3 + 0,6·X4 + 1,0·X5</div></td>
+      <td class="formula">${isFinite(cap) ? 'X4 = vốn hóa / nợ phải trả' : 'Cần nhập số lượng cổ phiếu và giá'}</td>
+      <td class="num" style="font-size:17px"><b>${fmtNum(z, 2)}</b></td><td>&gt;2,99 an toàn &middot; &lt;1,81 nguy hiểm</td>
+      <td><span class="pill ${c2}">${t2}</span></td></tr>
+    </tbody></table></div></div>`;
+    }
+
+    function renderMarket() {
+      const g = ctx('c');
+      const sh = num(V.c['MKT.SLCP']), px = num(V.c['MKT.GIA']);
+      if (!isFinite(sh) || !isFinite(px)) return '';
+      const eps = g.v('B02.60') / sh, bv = g.v('B01.400') / sh, cap = sh * px;
+      const ev = cap + g.DEBT() - g.v0('B01.110') - g.v0('B01.120');
+      const rows = [
+        ['EPS', 'LNST / số cổ phiếu lưu hành', eps, 'n'],
+        ['Giá trị sổ sách mỗi cổ phiếu (BVPS)', 'VCSH / số cổ phiếu', bv, 'n'],
+        ['P/E', 'Giá / EPS', px / eps, 'x'],
+        ['P/B', 'Giá / BVPS', px / bv, 'x'],
+        ['Vốn hóa thị trường', 'Giá × số cổ phiếu', cap, 'n'],
+        ['Giá trị doanh nghiệp (EV)', 'Vốn hóa + Nợ vay − Tiền', ev, 'n'],
+        ['EV / EBITDA', '', ev / g.EBITDA(), 'x'],
+        ['EV / Doanh thu thuần', '', ev / g.v('B02.10'), 'x'],
+      ];
+      return `<div class="block"><h2>Chỉ số thị trường</h2><div class="body" style="padding:0">
+    <table class="res"><thead><tr><th style="width:34%">Chỉ số</th><th class="formula">Công thức</th><th class="num">Giá trị</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="formula">${r[1]}</td><td class="num">${fmtVal(r[2], r[3])}</td></tr>`).join('')}</tbody>
+    </table><p class="hint" style="padding:14px 12px 0">Lưu ý đơn vị: EPS và BVPS tính ra sẽ theo đơn vị tiền đã chọn ở phần thiết lập chia cho số cổ phiếu. Nếu nhập số liệu bằng triệu đồng thì phải quy đổi trước khi so với giá cổ phiếu tính bằng đồng.</p></div></div>`;
+    }
+
+    function getFlags() {
+      const g = ctx('c'), out = [];
+      const push = (lvl, t, d) => out.push({ lvl, t, d });
+
+      const ni = g.v('B02.60'), cfo = g.v('B03.20');
+      if (isFinite(ni) && isFinite(cfo)) {
+        if (ni > 0 && cfo < 0) push('bad', 'Lợi nhuận dương nhưng dòng tiền kinh doanh âm', 'Đây là dấu hiệu cảnh báo mạnh nhất về chất lượng lợi nhuận. Cần soát lại khoản phải thu và hàng tồn kho.');
+        else if (ni > 0 && cfo / ni < 0.6) push('mild', 'Dòng tiền kinh doanh thấp hơn nhiều so với lợi nhuận', 'Tỷ lệ CFO/LNST dưới 0,6 lần. Lợi nhuận chưa chuyển thành tiền thật.');
+      }
+
+      const dsoC = DAYS * avgOf('c', 'B01.131') / v('c', 'B02.10');
+      const dsoP = DAYS * num(V.p['B01.131']) / v('p', 'B02.10');
+      if (isFinite(dsoC) && isFinite(dsoP) && dsoP > 0 && (dsoC - dsoP) / dsoP > 0.25)
+        push('mild', 'Kỳ thu tiền kéo dài bất thường', `DSO tăng từ ${fmtNum(dsoP, 1)} lên ${fmtNum(dsoC, 1)} ngày. Có thể do nới lỏng bán chịu để đẩy doanh thu.`);
+
+      const dioC = DAYS * avgOf('c', 'B01.140') / v('c', 'B02.11');
+      const dioP = DAYS * num(V.p['B01.140']) / v('p', 'B02.11');
+      if (isFinite(dioC) && isFinite(dioP) && dioP > 0 && (dioC - dioP) / dioP > 0.25)
+        push('mild', 'Hàng tồn kho luân chuyển chậm lại', `DIO tăng từ ${fmtNum(dioP, 1)} lên ${fmtNum(dioC, 1)} ngày. Cần kiểm tra hàng chậm luân chuyển và mức trích lập dự phòng.`);
+
+      const revG = (v('c', 'B02.10') - v('p', 'B02.10')) / Math.abs(v('p', 'B02.10'));
+      const arG = (num(V.c['B01.131']) - num(V.p['B01.131'])) / Math.abs(num(V.p['B01.131']));
+      if (isFinite(revG) && isFinite(arG) && arG > revG + 0.2)
+        push('mild', 'Phải thu tăng nhanh hơn doanh thu', `Doanh thu ${fmtNum(revG * 100, 1)}% so với phải thu khách hàng ${fmtNum(arG * 100, 1)}%. Dấu hiệu điển hình của doanh thu ghi nhận sớm.`);
+
+      const icr = g.EBIT() / g.v('B02.23');
+      if (isFinite(icr) && icr < 1.5) push('bad', 'Khả năng thanh toán lãi vay yếu', `ICR chỉ ${fmtNum(icr, 2)} lần. Lợi nhuận hoạt động gần như chỉ đủ trả lãi.`);
+
+      const nd = g.NETDEBT() / g.EBITDA();
+      if (isFinite(nd) && nd > 4) push('bad', 'Đòn bẩy vượt ngưỡng an toàn', `Nợ vay ròng / EBITDA đạt ${fmtNum(nd, 2)} lần, trên mức cảnh báo 4 lần.`);
+
+      const cr = g.v('B01.100') / g.v('B01.310');
+      if (isFinite(cr) && cr < 1) push('bad', 'Mất cân đối thanh khoản ngắn hạn', `Hệ số thanh toán hiện hành ${fmtNum(cr, 2)} lần. Tài sản ngắn hạn không đủ trả nợ đến hạn.`);
+
+      const lt = (g.v('B01.400') + g.v0('B01.330')) / g.v('B01.200');
+      if (isFinite(lt) && lt < 1) push('bad', 'Vi phạm nguyên tắc cân bằng tài chính', 'Nguồn vốn dài hạn không đủ tài trợ tài sản dài hạn. Doanh nghiệp đang lấy vốn ngắn hạn nuôi tài sản dài hạn.');
+
+      const re = g.v('B01.421');
+      if (isFinite(re) && re < 0) push('bad', 'Lỗ lũy kế', 'Lợi nhuận sau thuế chưa phân phối đang âm. Vốn chủ sở hữu đã bị bào mòn.');
+      if (isFinite(g.v('B01.400')) && g.v('B01.400') < 0) push('bad', 'Vốn chủ sở hữu âm', 'Toàn bộ tài sản được tài trợ bằng nợ. Tình trạng mất khả năng thanh toán về mặt kỹ thuật.');
+
+      const wip = (num(V.c['B01.240']) - num(V.p['B01.240'])) / Math.abs(num(V.p['B01.240']));
+      if (isFinite(wip) && wip > 0.5) push('mild', 'Tài sản dở dang dài hạn tăng mạnh', `Mã 240 tăng ${fmtNum(wip * 100, 1)}%. Cần kiểm tra liệu có chi phí đang được vốn hóa để đẩy lợi nhuận hay không.`);
+
+      const capexRatio = g.CAPEX() / g.v('B03.02');
+      if (isFinite(capexRatio) && capexRatio < 0.5) push('mild', 'Đầu tư thấp hơn mức khấu hao', `CapEx chỉ bằng ${fmtNum(capexRatio, 2)} lần khấu hao. Kéo dài sẽ khiến năng lực sản xuất suy giảm.`);
+
+      const gmC = v('c', 'B02.20') / v('c', 'B02.10'), gmP = v('p', 'B02.20') / v('p', 'B02.10');
+      if (isFinite(gmC) && isFinite(gmP) && gmP - gmC > 0.03)
+        push('mild', 'Biên lợi nhuận gộp suy giảm', `Giảm từ ${fmtNum(gmP * 100, 2)}% xuống ${fmtNum(gmC * 100, 2)}%. Dấu hiệu mất lợi thế định giá hoặc chi phí đầu vào tăng.`);
+
+      return out;
+    }
+    function renderFlags() {
+      const out = getFlags();
+      const items = out.length
+        ? out.map(o => `<li class="${o.lvl === 'mild' ? 'mild' : ''}"><b>${o.t}</b>${o.d}</li>`).join('')
+        : '<li class="none"><b>Không phát hiện cảnh báo tự động</b>Các ngưỡng kiểm tra đều nằm trong vùng chấp nhận được. Vẫn nên đọc thuyết minh và ý kiến kiểm toán trước khi kết luận.</li>';
+      return `<div class="block"><h2>Cảnh báo tự động <span class="tag">${out.length} dấu hiệu</span></h2><div class="body"><ul class="flags">${items}</ul></div></div>`;
+    }
+
+    
+    let charts = [];
+    function renderCharts(){
+      charts.forEach(c => c.destroy()); charts = [];
+      const g = ctx('c');
+      const cap = document.getElementById('chartCap');
+      const ast = document.getElementById('chartAst');
+      if (cap) {
+        charts.push(new Chart(cap, {
+          type: 'doughnut',
+          data: {
+            labels: ['Vốn Chủ Sở Hữu', 'Nợ Vay', 'Phải Trả (Chiếm dụng)'],
+            datasets: [{ data: [g.v0('B01.400'), g.DEBT(), g.v0('B01.300') - g.DEBT()], backgroundColor: ['#2563eb', '#dc2626', '#f59e0b'], borderWidth:0 }]
+          },
+          options: { responsive:true, maintainAspectRatio:false, plugins: { legend: { position: 'bottom' } } }
+        }));
+      }
+      if (ast) {
+        charts.push(new Chart(ast, {
+          type: 'doughnut',
+          data: {
+            labels: ['Tiền mặt', 'Phải thu', 'Hàng tồn kho', 'TS Dài hạn'],
+            datasets: [{ data: [g.v0('B01.110')+g.v0('B01.120'), g.v0('B01.130'), g.v0('B01.140'), g.v0('B01.200')], backgroundColor: ['#10b981', '#3b82f6', '#8b5cf6', '#64748b'], borderWidth:0 }]
+          },
+          options: { responsive:true, maintainAspectRatio:false, plugins: { legend: { position: 'bottom' } } }
+        }));
+      }
+    }
+
+    function analyzeHealth() {
+      const g = ctx('c');
+      let summary = [];
+      const rev = g.v('B02.10'), revP = v('p','B02.10');
+      if (isFinite(rev) && isFinite(revP) && revP > 0) {
+        const rG = (rev-revP)/revP;
+        summary.push(`Doanh thu đạt ${fmtNum(rev)}, ${rG>=0?'tăng':'giảm'} ${fmtNum(Math.abs(rG)*100,1)}% so với cùng kỳ.`);
+      }
+
+      const flags = getFlags();
+      let hasBad = flags.some(f => f.lvl === 'bad');
+      let hasWarn = flags.some(f => f.lvl === 'mild');
+      
+      let ratioBad = false;
+      let ratioWarn = false;
+      RATIOS.forEach(r => {
+        let val = r.c(g);
+        if (isFinite(val) && r.j) {
+           let res = r.j(val);
+           if (res) {
+             if (res[0] === 'bad') ratioBad = true;
+             if (res[0] === 'warn') ratioWarn = true;
+           }
+        }
+      });
+      
+      if (hasBad || ratioBad) {
+         summary.push(`<b>Rủi ro tài chính:</b> Phát hiện vấn đề nghiêm trọng cần lưu ý (xem chi tiết ở phần Chỉ số và Cảnh báo).`);
+      } else if (hasWarn || ratioWarn) {
+         summary.push(`Không phát hiện rủi ro nghiêm trọng, còn một số chỉ số cần theo dõi.`);
+      } else {
+         summary.push(`Cấu trúc tài chính an toàn, các chỉ số đòn bẩy và thanh khoản trong ngưỡng kiểm soát.`);
+      }
+
+      return summary.map(p => `<p>• ${p}</p>`).join('');
+    }
+
+    function render() {
+      readInputs(); runChecks();
+      const el = document.getElementById('tab-result');
+      if (!isFinite(num(V.c['B01.270'])) && !isFinite(num(V.c['B02.10']))) {
+        el.innerHTML = `<div class="block"><div class="empty"><b>Chưa có dữ liệu để tính</b>
+      Nhập tối thiểu Tổng tài sản (mã 270) và Doanh thu thuần (mã 10), hoặc tải file báo cáo tài chính lên.</div></div>`;
+        return;
+      }
+      const name = document.getElementById('coName').value.trim();
+      const per = document.getElementById('period').value.trim();
+      const unit = document.getElementById('unit').value;
+      const all = ratioRows();
+      const groups = [...new Set(RATIOS.map(r => r.g))];
+
+      let h = `<div class="block"><h2>Tổng quan <span class="tag">đơn vị: ${unit}</span></h2><div class="body">
+      <div style="font-family:var(--serif);font-size:24px;font-weight:600">${name || 'Doanh nghiệp chưa đặt tên'}</div>
+      <div style="color:var(--ink-soft)">${per || 'Kỳ báo cáo chưa ghi'} &middot; số ngày trong kỳ: ${DAYS}</div>
+      <div class="row" style="margin-top:14px">
+        <button class="act ghost" onclick="window.print()">In hoặc lưu PDF</button>
+        <button class="act ghost" id="btnCsv">Xuất bảng chỉ số ra CSV</button>
+      </div></div></div>`;
+
+      const gc = ctx('c');
+      const unitStr = document.getElementById('unit').value;
+      const rev = gc.v('B02.10');
+      const margin = isFinite(rev) ? (gc.v('B02.20')/rev) : NaN;
+      const der = gc.v('B01.300')/gc.v('B01.400');
+      const cfo = gc.CFO();
+      
+      const kpiFmt = v => { let a = Math.abs(v); if(a>=1e9) return (v/1e9).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tỷ'; if(a>=1e6) return (v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' triệu'; return fmtNum(v); };
+      const kpis = `
+        <div class="kpi-cards">
+          <div class="kpi-card"><div class="kpi-title">Doanh Thu Thuần</div><div class="kpi-val" title="${fmtNum(rev)}">${kpiFmt(rev)}</div><div class="kpi-sub">Đơn vị: ${unitStr}</div></div>
+          <div class="kpi-card"><div class="kpi-title">Biên LN Gộp</div><div class="kpi-val">${fmtVal(margin,'%')}</div><div class="kpi-sub">LN gộp / Doanh thu</div></div>
+          <div class="kpi-card"><div class="kpi-title">Đòn Bẩy (Nợ/VCSH)</div><div class="kpi-val">${fmtVal(der,'x')}</div><div class="kpi-sub">Tổng Nợ / Tổng Vốn Chủ</div></div>
+          <div class="kpi-card"><div class="kpi-title">Dòng Tiền CFO</div><div class="kpi-val" style="color:${cfo>0?'var(--ledger)':'var(--stamp)'}" title="${fmtNum(cfo)}">${kpiFmt(cfo)}</div><div class="kpi-sub">Tiền thực thu từ KD</div></div>
+        </div>
+      `;
+      const summary = `<div class="exec-summary"><h2>✨ Báo Cáo Chuyên Viên (Executive Summary)</h2>${analyzeHealth()}</div>`;
+      const chartsHtml = `
+        <div class="chart-grid">
+          <div class="chart-box"><h3>Cấu Trúc Nguồn Vốn</h3><div class="chart-container"><canvas id="chartCap"></canvas></div></div>
+          <div class="chart-box"><h3>Cấu Trúc Tài Sản</h3><div class="chart-container"><canvas id="chartAst"></canvas></div></div>
+        </div>
+      `;
+
+      h += summary + kpis + chartsHtml;
+
+      h += renderFlags();
+      groups.forEach(gname => h += renderGroup(gname, all.filter(o => o.r.g === gname)));
+      h += renderDupont();
+      h += renderCashMatrix();
+      h += renderStructure();
+      h += renderScores();
+      h += renderMarket();
+      h += `<div class="block"><div class="body" style="color:var(--ink-soft);font-size:12.5px">
+    Các ngưỡng đánh giá là mức tham chiếu chung. Chuẩn hợp lý khác nhau rất nhiều giữa các ngành:
+    bán lẻ có hệ số thanh toán hiện hành thấp mà vẫn khỏe nhờ vòng quay nhanh, xây dựng có đòn bẩy cao
+    là bình thường, ngân hàng và bảo hiểm không dùng bộ chỉ số này. Luôn so sánh với doanh nghiệp cùng ngành
+    và với chính doanh nghiệp đó qua nhiều kỳ trước khi kết luận.</div></div>`;
+
+      el.innerHTML = h;
+      renderCharts();
+      document.getElementById('btnCsv').onclick = exportCsv;
+    }
+
+    function exportCsv() {
+      const rows = [['Nhóm', 'Chỉ số', 'Công thức', 'Kỳ này', 'Kỳ trước', 'Đánh giá']];
+      ratioRows().forEach(o => rows.push([o.r.g, o.r.n, o.r.f,
+      isFinite(o.cur) ? o.cur : '', isFinite(o.prev) ? o.prev : '', o.j ? PILL[o.j] : '']));
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      dl(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'Bang chi so phan tich BCTC.csv');
+    }
+
+    function dl(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    /* ---------- 9. SỐ LIỆU MẪU ---------- */
+
+    const DEMO = {
+      c: {
+        'B01.100': 1250000, 'B01.110': 180000, 'B01.120': 40000, 'B01.130': 420000, 'B01.131': 390000,
+        'B01.140': 560000, 'B01.150': 50000, 'B01.200': 980000, 'B01.210': 20000, 'B01.220': 760000,
+        'B01.240': 60000, 'B01.250': 40000, 'B01.270': 2230000, 'B01.300': 1310000, 'B01.310': 980000,
+        'B01.311': 340000, 'B01.312': 60000, 'B01.320': 480000, 'B01.330': 330000, 'B01.338': 300000,
+        'B01.400': 920000, 'B01.411': 600000, 'B01.421': 260000,
+        'B02.10': 2450000, 'B02.11': 1880000, 'B02.20': 570000, 'B02.21': 22000, 'B02.22': 98000,
+        'B02.23': 92000, 'B02.25': 180000, 'B02.26': 150000, 'B02.30': 164000, 'B02.40': 6000,
+        'B02.50': 170000, 'B02.51': 34000, 'B02.52': 0, 'B02.60': 136000,
+        'B03.02': 105000, 'B03.08': 280000, 'B03.20': 148000, 'B03.21': -130000, 'B03.30': -142000,
+        'B03.40': 22000, 'B03.50': 28000
+      },
+      p: {
+        'B01.100': 1080000, 'B01.110': 160000, 'B01.120': 30000, 'B01.130': 340000, 'B01.131': 310000,
+        'B01.140': 480000, 'B01.150': 40000, 'B01.200': 900000, 'B01.210': 18000, 'B01.220': 720000,
+        'B01.240': 38000, 'B01.250': 35000, 'B01.270': 1980000, 'B01.300': 1140000, 'B01.310': 850000,
+        'B01.311': 310000, 'B01.312': 55000, 'B01.320': 400000, 'B01.330': 290000, 'B01.338': 265000,
+        'B01.400': 840000, 'B01.411': 600000, 'B01.421': 195000,
+        'B02.10': 2180000, 'B02.11': 1640000, 'B02.20': 540000, 'B02.21': 18000, 'B02.22': 84000,
+        'B02.23': 78000, 'B02.25': 162000, 'B02.26': 138000, 'B02.30': 174000, 'B02.40': 4000,
+        'B02.50': 178000, 'B02.51': 35600, 'B02.52': 0, 'B02.60': 142400,
+        'B03.02': 96000, 'B03.08': 272000, 'B03.20': 186000, 'B03.21': -110000, 'B03.30': -118000,
+        'B03.40': -40000, 'B03.50': 28000
+      }
+    };
+
+    /* ---------- 10. HƯỚNG DẪN ---------- */
+
+    const GUIDE = `
+<h3>Dùng công cụ này thế nào</h3>
+<ol>
+<li><b>Tải file lên hoặc nhập tay.</b> Công cụ nhận file Excel và PDF dạng text. PDF là ảnh chụp hoặc scan thì không đọc được, phải nhập tay.</li>
+<li><b>Đối chiếu lại các ô nền xanh.</b> Đó là số máy tự đọc. Máy có thể nhầm cột thuyết minh với cột số liệu, nên bước kiểm tra này là bắt buộc.</li>
+<li><b>Xem khối Kiểm tra tính cân đối.</b> Nếu có dòng báo Lệch thì số liệu nhập sai hoặc thiếu, sửa xong mới đọc kết quả.</li>
+<li><b>Nhập cả hai cột.</b> Cột kỳ trước không chỉ để so sánh, nó còn dùng để tính số dư bình quân cho các chỉ số vòng quay, ROA, ROE. Thiếu cột này thì các chỉ số đó sẽ lệch, nhất là khi doanh nghiệp mới tăng vốn.</li>
+<li><b>Bấm Tính toàn bộ chỉ số</b> rồi chuyển sang tab Kết quả phân tích.</li>
+</ol>
+
+<h3>Quy ước nhập số</h3>
+<table>
+<tr><th>Tình huống</th><th>Cách nhập</th></tr>
+<tr><td>Giá vốn, chi phí bán hàng, chi phí quản lý, chi phí lãi vay, thuế</td><td>Nhập <b>số dương</b>, dù trên báo cáo in trong ngoặc</td></tr>
+<tr><td>Các khoản dự phòng (mã 149, 137, 229)</td><td>Nhập <b>số âm</b></td></tr>
+<tr><td>CFI, CFF, tiền chi mua sắm TSCĐ</td><td>Nhập <b>đúng dấu</b> như trên báo cáo, thường là số âm</td></tr>
+<tr><td>Đơn vị tiền</td><td>Nhập thống nhất một đơn vị cho toàn bộ. Các chỉ số tỷ lệ không đổi theo đơn vị</td></tr>
+<tr><td>Số thập phân</td><td>Dùng dấu phẩy hoặc dấu chấm đều được, công cụ tự nhận</td></tr>
+</table>
+
+<h3>Ba nguyên tắc kỹ thuật đứng sau các phép tính</h3>
+<ul>
+<li><b>Số dư thời điểm và số phát sinh trong kỳ không cùng bản chất.</b> Bảng cân đối kế toán là ảnh chụp tại một thời điểm, báo cáo kết quả kinh doanh là số cộng dồn cả kỳ. Khi ghép hai loại với nhau, chỉ tiêu bảng cân đối phải lấy bình quân đầu kỳ và cuối kỳ. Công cụ này tự làm điều đó nếu bạn nhập đủ cột kỳ trước.</li>
+<li><b>Số ngày trong kỳ phải khớp với loại kỳ báo cáo.</b> Dùng số liệu quý mà để 365 ngày sẽ làm DSO và DIO sai gấp bốn lần. Chọn đúng ở phần Thiết lập.</li>
+<li><b>Nợ phải trả không đồng nghĩa với nợ vay.</b> Mã 300 gồm cả phải trả người bán, người mua trả tiền trước, thuế phải nộp, vốn là nguồn chiếm dụng không chịu lãi. Rủi ro tài chính thực nằm ở nợ vay có lãi, tức mã 320 cộng mã 338. Công cụ tính cả hai để bạn so sánh.</li>
+</ul>
+
+<h3>Thứ tự đọc kết quả</h3>
+<ol>
+<li><b>Cảnh báo tự động</b> trước tiên, để biết cần soi vào đâu.</li>
+<li><b>Nhóm dòng tiền</b>, đặc biệt là CFO chia LNST. Đây là chỉ số nói thật nhất về chất lượng lợi nhuận, vì dòng tiền khó bút toán hơn lợi nhuận rất nhiều.</li>
+<li><b>Ma trận dấu dòng tiền</b> để biết doanh nghiệp đang ở giai đoạn nào.</li>
+<li><b>Phân rã DuPont</b> để trả lời câu hỏi ROE đến từ đâu: từ biên lợi nhuận, từ vòng quay tài sản, hay chỉ từ vay nợ.</li>
+<li><b>Nhóm đòn bẩy và thanh khoản</b> để đánh giá sức chịu đựng.</li>
+<li><b>Nhóm sinh lời và hiệu suất</b> so với cùng ngành.</li>
+<li><b>Altman Z-Score</b> như một lát cắt tổng hợp cuối cùng, không dùng thay cho các bước trên.</li>
+</ol>
+
+<h3>Những gì con số không nói cho bạn biết</h3>
+<p>Bộ chỉ số này chỉ đọc được phần đã ghi nhận trên báo cáo. Trước khi kết luận, luôn kiểm tra thêm bốn thứ nằm ngoài các con số ở đây:</p>
+<ul>
+<li><b>Ý kiến kiểm toán.</b> Ý kiến ngoại trừ hoặc đoạn nhấn mạnh là thứ cần đọc trước cả bảng cân đối kế toán.</li>
+<li><b>Thuyết minh về bên liên quan.</b> Doanh thu và phải thu tập trung vào các bên liên quan làm mọi chỉ số mất ý nghĩa.</li>
+<li><b>Thay đổi chính sách kế toán.</b> Đổi phương pháp khấu hao hoặc phương pháp tính giá xuất kho giữa các kỳ khiến việc so sánh chuỗi thời gian không còn hợp lệ.</li>
+<li><b>Tính thời vụ và các giao dịch bất thường.</b> Một khoản lãi từ bán tài sản có thể làm lợi nhuận đẹp lên trong khi hoạt động cốt lõi đang xấu đi. Đọc mã 40 và mã 21 để tách phần này ra.</li>
+</ul>
+
+<h3>Giới hạn phạm vi</h3>
+<p>Công cụ xây theo mẫu báo cáo của Thông tư 200/2014/TT-BTC dành cho doanh nghiệp thông thường. Không áp dụng cho ngân hàng, công ty chứng khoán, bảo hiểm và quỹ đầu tư vì các đơn vị này dùng mẫu báo cáo và bộ chỉ số hoàn toàn khác. Doanh nghiệp nhỏ và vừa áp dụng Thông tư 133/2016/TT-BTC có hệ thống mã số khác, cần đối chiếu lại trước khi nhập.</p>
+`;
+
+    /* ---------- 11. KHỞI TẠO ---------- */
+
+    buildGrid('B01', 'gridB01');
+    buildGrid('B02', 'gridB02');
+    buildGrid('B03GT', 'gridB03GT');
+    buildGrid('B03TT', 'gridB03TT');
+    buildGrid('MKT', 'gridMKT');
+    document.getElementById('guideBody').innerHTML = GUIDE;
+
+    document.querySelectorAll('.tabbar button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.tabbar button').forEach(x => x.classList.remove('on'));
+        document.querySelectorAll('.panel').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        document.getElementById('tab-' + b.dataset.tab).classList.add('on');
+        if (b.dataset.tab === 'result') render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+    });
+
+    document.querySelectorAll('.b03-tabs button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.b03-tabs button, .b03-panel').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); 
+        document.getElementById('b03-' + b.dataset.b03).classList.add('active');
+      };
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target.classList.contains('v')) {
+        e.target.classList.remove('auto');
+        readInputs(); runChecks();
+      }
+    });
+
+    const drop = document.getElementById('drop');
+    const fileEl = document.getElementById('file');
+    fileEl.onchange = e => handleFiles(e.target.files);
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+    drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+
+    function generateExcelTemplate() {
+      if (!window.XLSX) {
+        alert("Thư viện Excel chưa được tải. Vui lòng thử lại sau.");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      const createSheet = (st, title) => {
+        const header = [
+          ["BÁO CÁO TÀI CHÍNH: " + title],
+          [],
+          ["Mã số", "Chỉ tiêu", "Kỳ này / Cuối kỳ", "Kỳ trước / Đầu kỳ"]
+        ];
+        const data = FIELDS.filter(f => f.st === st).map(f => [
+          f.code,
+          (f.sec ? f.sec + " - " : "") + f.label,
+          "",
+          ""
+        ]);
+        const ws = XLSX.utils.aoa_to_sheet([...header, ...data]);
+        ws['!cols'] = [{ wch: 8 }, { wch: 50 }, { wch: 20 }, { wch: 20 }];
+        XLSX.utils.book_append_sheet(wb, ws, st);
+      };
+
+      createSheet('B01', 'BẢNG CÂN ĐỐI KẾ TOÁN');
+      createSheet('B02', 'KẾT QUẢ HOẠT ĐỘNG KINH DOANH');
+      createSheet('B03GT', 'LƯU CHUYỂN TIỀN TỆ (GIÁN TIẾP)');
+      createSheet('B03TT', 'LƯU CHUYỂN TIỀN TỆ (TRỰC TIẾP)');
+
+      XLSX.writeFile(wb, "Mau_Nhap_Lieu_BCTC.xlsx");
+    }
+
+    document.getElementById('btnExcelTpl').onclick = generateExcelTemplate;
+
+    document.getElementById('btnGo').onclick = () => {
+      document.querySelector('.tabbar button[data-tab=result]').click();
+    };
+
+    document.getElementById('btnDemo').onclick = () => {
+      V.c = { ...DEMO.c }; V.p = { ...DEMO.p };
+      document.querySelectorAll('input.v').forEach(el => { el.value = ''; el.classList.remove('auto', 'filled'); });
+      writeInputs(false);
+      document.getElementById('coName').value = 'Công ty CP Sản xuất Thương mại Mẫu';
+      document.getElementById('period').value = 'Năm 2025';
+      readInputs(); runChecks();
+      log('Đã nạp bộ số liệu mẫu của một doanh nghiệp sản xuất thương mại. Bấm Tính toàn bộ chỉ số để xem cách đọc kết quả.');
+    };
+
+    document.getElementById('btnClear').onclick = () => {
+      document.querySelectorAll('input.v').forEach(el => { el.value = ''; el.classList.remove('auto', 'filled'); });
+      document.getElementById('coName').value = '';
+      document.getElementById('period').value = '';
+      readInputs(); runChecks(); log('');
+    };
+
+    document.getElementById('btnSave').onclick = () => {
+      readInputs();
+      const pack = {
+        coName: document.getElementById('coName').value,
+        period: document.getElementById('period').value,
+        unit: document.getElementById('unit').value,
+        periodType: document.getElementById('periodType').value,
+        c: V.c, p: V.p
+      };
+      dl(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }),
+        (pack.coName || 'So lieu BCTC').replace(/[\\/:*?"<>|]/g, '') + '.json');
+    };
+
+    document.getElementById('btnLoad').onclick = () => document.getElementById('jsonFile').click();
+    document.getElementById('jsonFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const p = JSON.parse(await f.text());
+        V.c = p.c || {}; V.p = p.p || {};
+        document.querySelectorAll('input.v').forEach(el => { el.value = ''; el.classList.remove('auto', 'filled'); });
+        writeInputs(false);
+        document.getElementById('coName').value = p.coName || '';
+        document.getElementById('period').value = p.period || '';
+        if (p.unit) document.getElementById('unit').value = p.unit;
+        if (p.periodType) document.getElementById('periodType').value = p.periodType;
+        readInputs(); runChecks();
+        log('Đã mở file dữ liệu ' + f.name);
+      } catch (err) { log('File dữ liệu không hợp lệ: ' + err.message); }
+    };
+
+    runChecks();
+
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,86 @@
+{
+  "B01.100": {
+    "vals": [
+      1000,
+      800
+    ],
+    "loai": "sach"
+  },
+  "B01.110": {
+    "vals": [
+      180220100000,
+      160007400000
+    ],
+    "loai": "text cham nghin VN"
+  },
+  "B01.120": {
+    "vals": [
+      12.5,
+      10.2
+    ],
+    "loai": "text phay thap phan"
+  },
+  "B01.131": {
+    "vals": [
+      null,
+      250
+    ],
+    "loai": "hau to don vi -> mat an toan"
+  },
+  "B01.140": {
+    "vals": [
+      null,
+      null
+    ],
+    "loai": "rac -> null"
+  },
+  "B01.150": {
+    "vals": [
+      49000,
+      39000
+    ],
+    "loai": "ma la so"
+  },
+  "B01.200": {
+    "vals": [
+      980100000000,
+      900050000000
+    ],
+    "loai": "khoang trang"
+  },
+  "B02.10": {
+    "vals": [
+      2450000000000,
+      2180000000000
+    ],
+    "loai": "dao thu tu stmt"
+  },
+  "B01.270": {
+    "vals": [
+      2230530221500,
+      1980165900200
+    ],
+    "loai": "sach"
+  },
+  "B01.220": {
+    "vals": [
+      1250000,
+      1100000.5
+    ],
+    "loai": "cham nghin + phay thap phan"
+  },
+  "B01.240": {
+    "vals": [
+      null,
+      60100000000
+    ],
+    "loai": "O NGAY -> phai null (hien sai am tham neu chua va)"
+  },
+  "B01.250": {
+    "vals": [
+      null,
+      40000000000
+    ],
+    "loai": "phan tram -> null"
+  }
+}
