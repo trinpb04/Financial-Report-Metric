@@ -875,7 +875,10 @@
     @media print{
       @page { size: A4 portrait; margin: 15mm; }
       .tabbar,.drop,.row,button,.b03-tabs{display:none!important}
-      .panel{display:block!important; padding-top: 0;}
+            .panel{padding-top:0;}
+      .panel:not(.on){display:none!important;}
+      .panel.on{display:block!important;}
+      #tab-result .block{break-inside:auto;}
       body{background:#fff; font-size: 11pt;}
       .block{break-inside:avoid;box-shadow:none; border: 1px solid #e2e8f0; margin-bottom: 16px;}
       .chart-grid{display:block;}
