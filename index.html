@@ -1805,18 +1805,29 @@
         const arr = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null, blankrows: false });
         for (let i = 0; i < arr.length; i++) {
           const row = arr[i];
-          if (!row || row.length < 2) continue;
-          let st = String(row[0] || '').trim();
-          let code = String(row[1] || '').trim();
-          if (!st || !code) continue;
-          
-          if (!STMT_CODES[st]) continue;
+          if (!row || !row.length) continue;
+          const sheetSt = name.trim();
+          let st, code, v0Raw, v1Raw;
+          if (STMT_CODES[sheetSt]) {
+            st = sheetSt;
+            code = String(row[0] || '').trim();
+            v0Raw = row[2];
+            v1Raw = row[3];
+          } else {
+            st = String(row[0] || '').trim();
+            code = String(row[1] || '').trim();
+            v0Raw = row[2];
+            v1Raw = row[3];
+          }
+          if (!st || !code || !STMT_CODES[st]) continue;
           if (STMT_CODES[st].has(code) || STMT_CODES[st].has(code.padStart(2, '0'))) {
              code = STMT_CODES[st].has(code) ? code : code.padStart(2, '0');
-             const v0 = typeof row[2] === 'number' ? row[2] : parseNumStrict(String(row[2] || ''));
-             const v1 = typeof row[3] === 'number' ? row[3] : parseNumStrict(String(row[3] || ''));
+             const v0 = typeof v0Raw === 'number' ? v0Raw : parseNumStrict(String(v0Raw || ''));
+             const v1 = typeof v1Raw === 'number' ? v1Raw : parseNumStrict(String(v1Raw || ''));
              recs.push({ code, label: `Từ Excel dòng ${i+1}`, vals: [v0, v1], st, source: 'excel' });
           }
+
+        
         }
       });
       return recs;
