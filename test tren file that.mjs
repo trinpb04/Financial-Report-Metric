@@ -504,8 +504,30 @@ const line = () => console.log('-'.repeat(62));
   else console.log('LOI: Xoa B02.23 bi N/A oan cho Bien LN hoat dong');
   dom.window.eval(`V.c["B02.23"] = ${backup_B0223.c}; V.p["B02.23"] = ${backup_B0223.p};`);
   
+
   console.log(`Kiem N/A: ${naOk}/4 OK`);
   if (naOk !== 4) process.exit(1);
+
+  /* ---- F2. Kiem Render N/A ---- */
+  
+  dom.window.eval('V.c = JSON.parse(' + JSON.stringify(JSON.stringify(expectedChiSo.c)) + '); V.p = JSON.parse(' + JSON.stringify(JSON.stringify(expectedChiSo.p)) + ');');
+  dom.window.eval(`
+    delete V.c["B03GT.20"]; delete V.p["B03GT.20"];
+    delete V.c["B03GT.02"]; delete V.p["B03GT.02"];
+    delete V.c["B02.60"]; delete V.p["B02.60"];
+    
+    document.getElementById("tab-result").innerHTML = "";
+    render();
+  `);
+
+  const htmlLen = dom.window.document.getElementById("tab-result").innerHTML.length;
+  // Test xem co sinh ra html hay bi crash giua chung (neu crash se khong co the hoac chieu dai ngan)
+  if (htmlLen < 100 || dom.window.errs && dom.window.errs.length > 0) {
+      console.log("Render thieu ma: FAILED (crash hoac html = 0)");
+      process.exit(1);
+  }
+  console.log("Render thieu ma: OK");
+
 
   /* ---- G. Loi runtime ---- */
 

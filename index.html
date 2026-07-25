@@ -1144,31 +1144,31 @@
     const K = f => f.st + '.' + f.code;
     let DAYS = 365;
 
-    const num = x => (typeof x === 'number' && isFinite(x)) ? x : NaN;
+    const num = x => (typeof x === 'number' && Number.isFinite(x)) ? x : NaN;
     const v = (col, k) => {
       if (k.startsWith('B03.')) {
         let gt = num(V[col][k.replace('B03.', 'B03GT.')]);
-        return isFinite(gt) ? gt : num(V[col][k.replace('B03.', 'B03TT.')]);
+        return Number.isFinite(gt) ? gt : num(V[col][k.replace('B03.', 'B03TT.')]);
       }
       return num(V[col][k]);
     };
     const v0 = (col, k) => {
       if (k.startsWith('B03.')) {
         let gt = V[col][k.replace('B03.', 'B03GT.')];
-        if (typeof gt === 'number' && isFinite(gt)) return gt;
+        if (typeof gt === 'number' && Number.isFinite(gt)) return gt;
         let tt = V[col][k.replace('B03.', 'B03TT.')];
-        return (typeof tt === 'number' && isFinite(tt)) ? tt : 0;
+        return (typeof tt === 'number' && Number.isFinite(tt)) ? tt : 0;
       }
       const x = V[col][k]; 
-      return (typeof x === 'number' && isFinite(x)) ? x : 0; 
+      return (typeof x === 'number' && Number.isFinite(x)) ? x : 0; 
     };
 
     /* Bình quân đầu kỳ - cuối kỳ. Kỳ trước không có số liệu 2 điểm nên lấy số điểm. */
     function avgOf(col, k) {
       if (col === 'p') return v('p', k);
       const a = v('c', k), b = v('p', k);
-      if (!isFinite(a)) return NaN;
-      if (!isFinite(b)) return a;
+      if (!Number.isFinite(a)) return NaN;
+      if (!Number.isFinite(b)) return a;
       return (a + b) / 2;
     }
 
@@ -1189,7 +1189,7 @@
       g.NETDEBT = () => g.DEBT() - g.v0('B01.110') - g.v0('B01.120');
       g.TAXRATE = () => {
         const ebt = g.v('B02.50'), tax = g.v0('B02.51') + g.v0('B02.52');
-        if (!isFinite(ebt) || ebt <= 0) return 0.2;
+        if (!Number.isFinite(ebt) || ebt <= 0) return 0.2;
         const r = tax / ebt;
         return (r >= 0 && r < 0.6) ? r : 0.2;
       };
@@ -1204,9 +1204,9 @@
     /* ---------- 3. ĐỊNH NGHĨA CHỈ SỐ ---------- */
 
     const J = {
-      hi: (good, warn) => x => !isFinite(x) ? null : x >= good ? 'good' : x >= warn ? 'warn' : 'bad',
-      lo: (good, warn) => x => !isFinite(x) ? null : x <= good ? 'good' : x <= warn ? 'warn' : 'bad',
-      band: (lo, hi) => x => !isFinite(x) ? null : (x >= lo && x <= hi) ? 'good' : (x >= lo * 0.7 && x <= hi * 1.4) ? 'warn' : 'bad'
+      hi: (good, warn) => x => !Number.isFinite(x) ? null : x >= good ? 'good' : x >= warn ? 'warn' : 'bad',
+      lo: (good, warn) => x => !Number.isFinite(x) ? null : x <= good ? 'good' : x <= warn ? 'warn' : 'bad',
+      band: (lo, hi) => x => !Number.isFinite(x) ? null : (x >= lo && x <= hi) ? 'good' : (x >= lo * 0.7 && x <= hi * 1.4) ? 'warn' : 'bad'
     };
 
     const RATIOS = [
@@ -1232,7 +1232,7 @@
       {
         req: ["B01.100", "B01.310"], 
         g: 'Thanh khoản', n: 'Vốn lưu động ròng (NWC)', f: 'TSNH − Nợ NH = [100]−[310]',
-        fmt: 'n', c: g => g.NWC(), j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'bad',
+        fmt: 'n', c: g => g.NWC(), j: x => !Number.isFinite(x) ? null : x > 0 ? 'good' : 'bad',
         note: 'Âm nghĩa là doanh nghiệp đang dùng vốn ngắn hạn tài trợ cho tài sản dài hạn.'
       },
       {
@@ -1445,15 +1445,15 @@
         req: ["B01.100", "B01.310", "B02.50", "B02.51", "B03.02", "B03.21"], 
         g: 'Dòng tiền', n: 'Dòng tiền tự do cho doanh nghiệp (FCFF)', f: 'NOPAT + Khấu hao − ΔNWC − CapEx',
         fmt: 'n', c: g => {
-          const dn = (g.col === 'c' && isFinite(num(V.p['B01.100'])) && isFinite(num(V.p['B01.310'])))
+          const dn = (g.col === 'c' && Number.isFinite(num(V.p['B01.100'])) && Number.isFinite(num(V.p['B01.310'])))
             ? (V.c['B01.100'] - V.c['B01.310']) - (V.p['B01.100'] - V.p['B01.310']) : 0;
           return g.NOPAT() + g.v0('B03.02') - dn - g.CAPEX();
-        }, j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'warn'
+        }, j: x => !Number.isFinite(x) ? null : x > 0 ? 'good' : 'warn'
       },
       {
         req: ["B03.20", "B03.21"], 
         g: 'Dòng tiền', n: 'Dòng tiền tự do cho chủ sở hữu (FCFE)', f: 'CFO − CapEx',
-        fmt: 'n', c: g => g.v('B03.20') - g.CAPEX(), j: x => !isFinite(x) ? null : x > 0 ? 'good' : 'warn',
+        fmt: 'n', c: g => g.v('B03.20') - g.CAPEX(), j: x => !Number.isFinite(x) ? null : x > 0 ? 'good' : 'warn',
         note: 'Chưa cộng vay ròng. Dương nghĩa là tự trang trải được đầu tư mà không cần vay thêm.'
       },
       {
@@ -1466,11 +1466,11 @@
 
     /* ---------- 4. TIỆN ÍCH ĐỊNH DẠNG ---------- */
 
-    const fmtNum = (x, d = 0) => (!isFinite(x)) ? '—'
+    const fmtNum = (x, d = 0) => (!Number.isFinite(x)) ? '—'
       : x.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
 
     function fmtVal(x, fmt) {
-      if (!isFinite(x)) return '—';
+      if (!Number.isFinite(x)) return '—';
       if (fmt === '%') return fmtNum(x * 100, 2) + '%';
       if (fmt === 'x') return fmtNum(x, 2) + ' lần';
       if (fmt === 'd') return fmtNum(x, 1) + ' ngày';
@@ -1480,7 +1480,7 @@
     const PILL = { good: 'Tốt', warn: 'Theo dõi', bad: 'Cảnh báo' };
 
     function parseNum(s) {
-      if (typeof s === 'number') return isFinite(s) ? s : null;
+      if (typeof s === 'number') return Number.isFinite(s) ? s : null;
       if (s == null) return null;
       let t = String(s).trim();
       if (!t || t === '-' || t === '–' || t === '—' || t === 'x') return null;
@@ -1500,7 +1500,7 @@
         t = /^\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
       }
       const n = parseFloat(t);
-      if (!isFinite(n)) return null;
+      if (!Number.isFinite(n)) return null;
       return neg ? -n : n;
     }
 
@@ -1569,7 +1569,7 @@
       const box = document.getElementById('checks');
       box.innerHTML = CHECKS.map(ck => {
         const left = num(V.c[ck.l]);
-        if (!isFinite(left)) return `<div class="chk na"><b>${ck.n}</b><span>Chưa đủ dữ liệu</span></div>`;
+        if (!Number.isFinite(left)) return `<div class="chk na"><b>${ck.n}</b><span>Chưa đủ dữ liệu</span></div>`;
         let sum = 0, ok = true;
         ck.r.forEach(t => {
           const neg = t.startsWith('-'), key = neg ? t.slice(1) : t;
@@ -1673,7 +1673,7 @@
 
     
     function parseNumStrict(s) {
-      if (typeof s === 'number') return isFinite(s) ? s : null;
+      if (typeof s === 'number') return Number.isFinite(s) ? s : null;
       if (s == null) return null;
       let t = String(s).trim();
       if (!t || /^[-–—x]+$/.test(t)) return null;
@@ -1698,7 +1698,7 @@
       } else out = t;
 
       const n = parseFloat(out);
-      if (!isFinite(n)) return null;
+      if (!Number.isFinite(n)) return null;
       return neg ? -n : n;
     }
 
@@ -1954,7 +1954,7 @@
       });
 
       const getC = (k) => C[k] || 0;
-      const fmt = (v) => v.toLocaleString('vi-VN');
+      const fmt = (v) => v != null ? v.toLocaleString('vi-VN') : '';
 
       const checks = [
         { n: 'Cân đối Kế toán (270 = 100 + 200)', left: getC('B01.270'), right: getC('B01.100') + getC('B01.200') },
@@ -2040,14 +2040,14 @@
     
     function ratioRows() {
       const gc = ctx('c'), gp = ctx('p');
-      const ck = (r, g) => !r.req || r.req.every(k => isFinite(g.v(k)));
+      const ck = (r, g) => !r.req || r.req.every(k => Number.isFinite(g.v(k)));
       return RATIOS.map(r => {
         const cur = ck(r, gc) ? r.c(gc) : null;
         let prev = NaN;
         try { prev = ck(r, gp) ? r.c(gp) : null; } catch (e) { }
         const j = r.j ? r.j(cur) : null;
         let delta = '';
-        if (isFinite(cur) && isFinite(prev) && prev !== 0) {
+        if (Number.isFinite(cur) && Number.isFinite(prev) && prev !== 0) {
           const d = (cur - prev) / Math.abs(prev);
           delta = `<span class="delta ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(d) * 100, 1)}%</span>`;
         }
@@ -2121,7 +2121,7 @@
     ];
 
     function renderCashMatrix() {
-      const s = k => { const x = num(V.c[k]); return !isFinite(x) ? null : (x >= 0 ? '+' : '−'); };
+      const s = k => { const x = num(V.c[k]); return !Number.isFinite(x) ? null : (x >= 0 ? '+' : '−'); };
       const sig = [s('B03.20'), s('B03.30'), s('B03.40')];
       const rows = CFM.map(r => {
         const hit = sig[0] && r[0] === sig[0] && r[1] === sig[1] && r[2] === sig[2];
@@ -2141,10 +2141,10 @@
         return `<tr class="sect"><td colspan="5" style="background:#f4f2ec;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ledger);padding:8px 12px">${title}</td></tr>`
           + items.map(([k, lab]) => {
             const c = num(V.c[k]), p = num(V.p[k]);
-            const gr = (isFinite(c) && isFinite(p) && p !== 0) ? (c - p) / Math.abs(p) : NaN;
+            const gr = (Number.isFinite(c) && Number.isFinite(p) && p !== 0) ? (c - p) / Math.abs(p) : NaN;
             return `<tr><td>${lab}</td><td class="num">${fmtNum(c)}</td>
           <td class="num">${fmtVal(c / bC, '%')}</td><td class="num">${fmtVal(p / bP, '%')}</td>
-          <td class="num">${isFinite(gr) ? `<span class="delta ${gr >= 0 ? 'up' : 'down'}">${gr >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(gr) * 100, 1)}%</span>` : '—'}</td></tr>`;
+          <td class="num">${Number.isFinite(gr) ? `<span class="delta ${gr >= 0 ? 'up' : 'down'}">${gr >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(gr) * 100, 1)}%</span>` : '—'}</td></tr>`;
           }).join('');
       };
       const body =
@@ -2185,8 +2185,8 @@
       const ta = g.v('B01.270');
       const lb = g.v('B01.300');
       const cap = num(V.c['MKT.SLCP']) * num(V.c['MKT.GIA']);
-      const z = isFinite(cap) ? 1.2 * X1 + 1.4 * X2 + 3.3 * X3 + 0.6 * (cap / lb) + 1.0 * (g.v('B02.10') / ta) : NaN;
-      const band = (val, hi, lo) => !isFinite(val) ? ['flat', 'Chưa đủ dữ liệu']
+      const z = Number.isFinite(cap) ? 1.2 * X1 + 1.4 * X2 + 3.3 * X3 + 0.6 * (cap / lb) + 1.0 * (g.v('B02.10') / ta) : NaN;
+      const band = (val, hi, lo) => !Number.isFinite(val) ? ['flat', 'Chưa đủ dữ liệu']
         : val > hi ? ['good', 'Vùng an toàn'] : val > lo ? ['warn', 'Vùng xám'] : ['bad', 'Nguy cơ kiệt quệ tài chính'];
       const [c1, t1] = band(zpp, 2.6, 1.1);
       const [c2, t2] = band(z, 2.99, 1.81);
@@ -2197,7 +2197,7 @@
       <td class="num" style="font-size:17px"><b>${fmtNum(zpp, 2)}</b></td><td>&gt;2,6 an toàn &middot; &lt;1,1 nguy hiểm</td>
       <td><span class="pill ${c1}">${t1}</span></td></tr>
     <tr><td><b>Z (doanh nghiệp sản xuất niêm yết)</b><div style="color:var(--ink-soft);font-size:11.5px">1,2·X1 + 1,4·X2 + 3,3·X3 + 0,6·X4 + 1,0·X5</div></td>
-      <td class="formula">${isFinite(cap) ? 'X4 = vốn hóa / nợ phải trả' : 'Cần nhập số lượng cổ phiếu và giá'}</td>
+      <td class="formula">${Number.isFinite(cap) ? 'X4 = vốn hóa / nợ phải trả' : 'Cần nhập số lượng cổ phiếu và giá'}</td>
       <td class="num" style="font-size:17px"><b>${fmtNum(z, 2)}</b></td><td>&gt;2,99 an toàn &middot; &lt;1,81 nguy hiểm</td>
       <td><span class="pill ${c2}">${t2}</span></td></tr>
     </tbody></table></div></div>`;
@@ -2206,7 +2206,7 @@
     function renderMarket() {
       const g = ctx('c');
       const sh = num(V.c['MKT.SLCP']), px = num(V.c['MKT.GIA']);
-      if (!isFinite(sh) || !isFinite(px)) return '';
+      if (!Number.isFinite(sh) || !Number.isFinite(px)) return '';
       const eps = g.v('B02.60') / sh, bv = g.v('B01.400') / sh, cap = sh * px;
       const ev = cap + g.DEBT() - g.v0('B01.110') - g.v0('B01.120');
       const rows = [
@@ -2230,50 +2230,50 @@
       const push = (lvl, t, d) => out.push({ lvl, t, d });
 
       const ni = g.v('B02.60'), cfo = g.v('B03.20');
-      if (isFinite(ni) && isFinite(cfo)) {
+      if (Number.isFinite(ni) && Number.isFinite(cfo)) {
         if (ni > 0 && cfo < 0) push('bad', 'Lợi nhuận dương nhưng dòng tiền kinh doanh âm', 'Đây là dấu hiệu cảnh báo mạnh nhất về chất lượng lợi nhuận. Cần soát lại khoản phải thu và hàng tồn kho.');
         else if (ni > 0 && cfo / ni < 0.6) push('mild', 'Dòng tiền kinh doanh thấp hơn nhiều so với lợi nhuận', 'Tỷ lệ CFO/LNST dưới 0,6 lần. Lợi nhuận chưa chuyển thành tiền thật.');
       }
 
       const dsoC = DAYS * avgOf('c', 'B01.131') / v('c', 'B02.10');
       const dsoP = DAYS * num(V.p['B01.131']) / v('p', 'B02.10');
-      if (isFinite(dsoC) && isFinite(dsoP) && dsoP > 0 && (dsoC - dsoP) / dsoP > 0.25)
+      if (Number.isFinite(dsoC) && Number.isFinite(dsoP) && dsoP > 0 && (dsoC - dsoP) / dsoP > 0.25)
         push('mild', 'Kỳ thu tiền kéo dài bất thường', `DSO tăng từ ${fmtNum(dsoP, 1)} lên ${fmtNum(dsoC, 1)} ngày. Có thể do nới lỏng bán chịu để đẩy doanh thu.`);
 
       const dioC = DAYS * avgOf('c', 'B01.140') / v('c', 'B02.11');
       const dioP = DAYS * num(V.p['B01.140']) / v('p', 'B02.11');
-      if (isFinite(dioC) && isFinite(dioP) && dioP > 0 && (dioC - dioP) / dioP > 0.25)
+      if (Number.isFinite(dioC) && Number.isFinite(dioP) && dioP > 0 && (dioC - dioP) / dioP > 0.25)
         push('mild', 'Hàng tồn kho luân chuyển chậm lại', `DIO tăng từ ${fmtNum(dioP, 1)} lên ${fmtNum(dioC, 1)} ngày. Cần kiểm tra hàng chậm luân chuyển và mức trích lập dự phòng.`);
 
       const revG = (v('c', 'B02.10') - v('p', 'B02.10')) / Math.abs(v('p', 'B02.10'));
       const arG = (num(V.c['B01.131']) - num(V.p['B01.131'])) / Math.abs(num(V.p['B01.131']));
-      if (isFinite(revG) && isFinite(arG) && arG > revG + 0.2)
+      if (Number.isFinite(revG) && Number.isFinite(arG) && arG > revG + 0.2)
         push('mild', 'Phải thu tăng nhanh hơn doanh thu', `Doanh thu ${fmtNum(revG * 100, 1)}% so với phải thu khách hàng ${fmtNum(arG * 100, 1)}%. Dấu hiệu điển hình của doanh thu ghi nhận sớm.`);
 
       const icr = g.EBIT() / g.v('B02.23');
-      if (isFinite(icr) && icr < 1.5) push('bad', 'Khả năng thanh toán lãi vay yếu', `ICR chỉ ${fmtNum(icr, 2)} lần. Lợi nhuận hoạt động gần như chỉ đủ trả lãi.`);
+      if (Number.isFinite(icr) && icr < 1.5) push('bad', 'Khả năng thanh toán lãi vay yếu', `ICR chỉ ${fmtNum(icr, 2)} lần. Lợi nhuận hoạt động gần như chỉ đủ trả lãi.`);
 
       const nd = g.NETDEBT() / g.EBITDA();
-      if (isFinite(nd) && nd > 4) push('bad', 'Đòn bẩy vượt ngưỡng an toàn', `Nợ vay ròng / EBITDA đạt ${fmtNum(nd, 2)} lần, trên mức cảnh báo 4 lần.`);
+      if (Number.isFinite(nd) && nd > 4) push('bad', 'Đòn bẩy vượt ngưỡng an toàn', `Nợ vay ròng / EBITDA đạt ${fmtNum(nd, 2)} lần, trên mức cảnh báo 4 lần.`);
 
       const cr = g.v('B01.100') / g.v('B01.310');
-      if (isFinite(cr) && cr < 1) push('bad', 'Mất cân đối thanh khoản ngắn hạn', `Hệ số thanh toán hiện hành ${fmtNum(cr, 2)} lần. Tài sản ngắn hạn không đủ trả nợ đến hạn.`);
+      if (Number.isFinite(cr) && cr < 1) push('bad', 'Mất cân đối thanh khoản ngắn hạn', `Hệ số thanh toán hiện hành ${fmtNum(cr, 2)} lần. Tài sản ngắn hạn không đủ trả nợ đến hạn.`);
 
       const lt = (g.v('B01.400') + g.v0('B01.330')) / g.v('B01.200');
-      if (isFinite(lt) && lt < 1) push('bad', 'Vi phạm nguyên tắc cân bằng tài chính', 'Nguồn vốn dài hạn không đủ tài trợ tài sản dài hạn. Doanh nghiệp đang lấy vốn ngắn hạn nuôi tài sản dài hạn.');
+      if (Number.isFinite(lt) && lt < 1) push('bad', 'Vi phạm nguyên tắc cân bằng tài chính', 'Nguồn vốn dài hạn không đủ tài trợ tài sản dài hạn. Doanh nghiệp đang lấy vốn ngắn hạn nuôi tài sản dài hạn.');
 
       const re = g.v('B01.421');
-      if (isFinite(re) && re < 0) push('bad', 'Lỗ lũy kế', 'Lợi nhuận sau thuế chưa phân phối đang âm. Vốn chủ sở hữu đã bị bào mòn.');
-      if (isFinite(g.v('B01.400')) && g.v('B01.400') < 0) push('bad', 'Vốn chủ sở hữu âm', 'Toàn bộ tài sản được tài trợ bằng nợ. Tình trạng mất khả năng thanh toán về mặt kỹ thuật.');
+      if (Number.isFinite(re) && re < 0) push('bad', 'Lỗ lũy kế', 'Lợi nhuận sau thuế chưa phân phối đang âm. Vốn chủ sở hữu đã bị bào mòn.');
+      if (Number.isFinite(g.v('B01.400')) && g.v('B01.400') < 0) push('bad', 'Vốn chủ sở hữu âm', 'Toàn bộ tài sản được tài trợ bằng nợ. Tình trạng mất khả năng thanh toán về mặt kỹ thuật.');
 
       const wip = (num(V.c['B01.240']) - num(V.p['B01.240'])) / Math.abs(num(V.p['B01.240']));
-      if (isFinite(wip) && wip > 0.5) push('mild', 'Tài sản dở dang dài hạn tăng mạnh', `Mã 240 tăng ${fmtNum(wip * 100, 1)}%. Cần kiểm tra liệu có chi phí đang được vốn hóa để đẩy lợi nhuận hay không.`);
+      if (Number.isFinite(wip) && wip > 0.5) push('mild', 'Tài sản dở dang dài hạn tăng mạnh', `Mã 240 tăng ${fmtNum(wip * 100, 1)}%. Cần kiểm tra liệu có chi phí đang được vốn hóa để đẩy lợi nhuận hay không.`);
 
       const capexRatio = g.CAPEX() / g.v('B03.02');
-      if (isFinite(capexRatio) && capexRatio < 0.5) push('mild', 'Đầu tư thấp hơn mức khấu hao', `CapEx chỉ bằng ${fmtNum(capexRatio, 2)} lần khấu hao. Kéo dài sẽ khiến năng lực sản xuất suy giảm.`);
+      if (Number.isFinite(capexRatio) && capexRatio < 0.5) push('mild', 'Đầu tư thấp hơn mức khấu hao', `CapEx chỉ bằng ${fmtNum(capexRatio, 2)} lần khấu hao. Kéo dài sẽ khiến năng lực sản xuất suy giảm.`);
 
       const gmC = v('c', 'B02.20') / v('c', 'B02.10'), gmP = v('p', 'B02.20') / v('p', 'B02.10');
-      if (isFinite(gmC) && isFinite(gmP) && gmP - gmC > 0.03)
+      if (Number.isFinite(gmC) && Number.isFinite(gmP) && gmP - gmC > 0.03)
         push('mild', 'Biên lợi nhuận gộp suy giảm', `Giảm từ ${fmtNum(gmP * 100, 2)}% xuống ${fmtNum(gmC * 100, 2)}%. Dấu hiệu mất lợi thế định giá hoặc chi phí đầu vào tăng.`);
 
       return out;
@@ -2319,7 +2319,7 @@
       const g = ctx('c');
       let summary = [];
       const rev = g.v('B02.10'), revP = v('p','B02.10');
-      if (isFinite(rev) && isFinite(revP) && revP > 0) {
+      if (Number.isFinite(rev) && Number.isFinite(revP) && revP > 0) {
         const rG = (rev-revP)/revP;
         summary.push(`Doanh thu đạt ${fmtNum(rev)}, ${rG>=0?'tăng':'giảm'} ${fmtNum(Math.abs(rG)*100,1)}% so với cùng kỳ.`);
       }
@@ -2332,7 +2332,7 @@
       let ratioWarn = false;
       RATIOS.forEach(r => {
         let val = r.c(g);
-        if (isFinite(val) && r.j) {
+        if (Number.isFinite(val) && r.j) {
            let res = r.j(val);
            if (res) {
              if (res[0] === 'bad') ratioBad = true;
@@ -2355,7 +2355,7 @@
     function render() {
       readInputs(); runChecks();
       const el = document.getElementById('tab-result');
-      if (!isFinite(num(V.c['B01.270'])) && !isFinite(num(V.c['B02.10']))) {
+      if (!Number.isFinite(num(V.c['B01.270'])) && !Number.isFinite(num(V.c['B02.10']))) {
         el.innerHTML = `<div class="block"><div class="empty"><b>Chưa có dữ liệu để tính</b>
       Nhập tối thiểu Tổng tài sản (mã 270) và Doanh thu thuần (mã 10), hoặc tải file báo cáo tài chính lên.</div></div>`;
         return;
@@ -2377,7 +2377,7 @@
       const gc = ctx('c');
       const unitStr = document.getElementById('unit').value;
       const rev = gc.v('B02.10');
-      const margin = isFinite(rev) ? (gc.v('B02.20')/rev) : NaN;
+      const margin = Number.isFinite(rev) ? (gc.v('B02.20')/rev) : NaN;
       const der = gc.v('B01.300')/gc.v('B01.400');
       const cfo = gc.CFO();
       
@@ -2421,7 +2421,7 @@
     function exportCsv() {
       const rows = [['Nhóm', 'Chỉ số', 'Công thức', 'Kỳ này', 'Kỳ trước', 'Đánh giá']];
       ratioRows().forEach(o => rows.push([o.r.g, o.r.n, o.r.f,
-      isFinite(o.cur) ? o.cur : '', isFinite(o.prev) ? o.prev : '', o.j ? PILL[o.j] : '']));
+      Number.isFinite(o.cur) ? o.cur : '', Number.isFinite(o.prev) ? o.prev : '', o.j ? PILL[o.j] : '']));
       const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
       dl(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'Bang chi so phan tich BCTC.csv');
     }
